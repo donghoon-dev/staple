@@ -1,0 +1,134 @@
+/**
+ * Domain schemas (Zod) — single source of truth for runtime validation and TS types.
+ * Spec: docs/product/domain-schema.md. DB column names are snake_case; app layer is camelCase.
+ */
+import { z } from "zod";
+import { ESSENTIAL_SLOT_IDS, SEASONS } from "@/data/essentials-matrix";
+
+// ───────────── Enums ─────────────
+export const GenderSchema = z.enum(["male", "female"]);
+export const SeasonSchema = z.enum(SEASONS);
+export const EssentialSlotIdSchema = z.enum(ESSENTIAL_SLOT_IDS);
+
+export const CategoryMajorSchema = z.enum([
+  "outerwear",
+  "tops",
+  "bottoms",
+  "skirts_dresses",
+  "footwear",
+  "accessories",
+]);
+export const WeightLevelSchema = z.enum(["light", "mid", "heavy"]);
+export const FitSchema = z.enum(["slim", "regular", "relaxed", "wide"]);
+export const GarmentRoleSchema = z.enum(["staple", "sub_staple", "accent"]);
+export const ColorToneSchema = z.enum(["light_neutral", "dark_neutral", "warm", "cool"]);
+export const LifestyleSchema = z.enum([
+  "business_formal",
+  "business_casual",
+  "smart_casual",
+  "relaxed_casual",
+]);
+export const PurchaseVerdictSchema = z.enum(["strong_buy", "conditional_buy", "pass"]);
+export const FinalActionSchema = z.enum(["bought", "skipped", "undecided"]);
+
+// ───────────── F1 · Profile ─────────────
+export const BodyTraitsSchema = z.object({
+  shoulders: z.enum(["narrow", "average", "broad"]).optional(),
+  lowerBody: z.enum(["slim", "average", "developed"]).optional(),
+  neck: z.enum(["short", "average", "long"]).optional(),
+  temperature: z.enum(["runs_cold", "neutral", "runs_hot"]).optional(),
+  notes: z.string().max(500).optional(),
+});
+
+export const ProfileSchema = z.object({
+  userId: z.uuid(),
+  gender: GenderSchema,
+  heightCm: z.number().min(100).max(230),
+  weightKg: z.number().min(30).max(250),
+  bodyTraits: BodyTraitsSchema,
+  lifestyle: LifestyleSchema,
+  avoidNotes: z.string().max(1000).default(""),
+  createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
+});
+
+export const ProfileInputSchema = ProfileSchema.omit({
+  userId: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// ───────────── F2 · Garment labeling ─────────────
+export const GarmentColorsSchema = z.object({
+  primary: z.string().min(1),
+  secondary: z.array(z.string()).default([]),
+  tone: ColorToneSchema,
+});
+
+/** Structured output the AI layer must return for a garment photo (+ memo). */
+export const GarmentLabelSchema = z.object({
+  title: z.string().min(1).max(120),
+  categoryMajor: CategoryMajorSchema,
+  categoryMinor: z.string().min(1).max(60),
+  essentialSlotId: EssentialSlotIdSchema.nullable(),
+  colors: GarmentColorsSchema,
+  material: z.string().min(1).max(120),
+  weightLevel: WeightLevelSchema,
+  seasons: z.array(SeasonSchema).min(1),
+  fit: FitSchema,
+  role: GarmentRoleSchema,
+  /** Model self-reported confidence (0–1) used to highlight tags worth reviewing. */
+  confidence: z.number().min(0).max(1).optional(),
+});
+
+export const GarmentSchema = GarmentLabelSchema.omit({ confidence: true }).extend({
+  id: z.uuid(),
+  userId: z.uuid(),
+  imagePath: z.string().min(1),
+  memo: z.string().max(1000).nullable(),
+  archivedAt: z.iso.datetime({ offset: true }).nullable(),
+  createdAt: z.iso.datetime({ offset: true }),
+});
+
+// ───────────── F3 · Buy or Pass ─────────────
+export const PurchaseAnalysisSchema = z.object({
+  verdict: PurchaseVerdictSchema,
+  verdictReason: z.string().min(1),
+  candidate: GarmentLabelSchema,
+  duplicateWarning: z.boolean(),
+  overlaps: z.array(z.object({ garmentId: z.uuid(), reason: z.string() })),
+  outfitPairings: z
+    .array(z.object({ garmentIds: z.array(z.uuid()).min(1), description: z.string() }))
+    .max(3),
+  bodyFabricAssessment: z.string().min(1),
+});
+
+export const PurchaseCheckSchema = z.object({
+  id: z.uuid(),
+  userId: z.uuid(),
+  imagePath: z.string().min(1),
+  candidateSummary: z.string(),
+  verdict: PurchaseVerdictSchema,
+  overlappingGarmentIds: z.array(z.uuid()),
+  analysis: PurchaseAnalysisSchema,
+  finalAction: FinalActionSchema,
+  createdAt: z.iso.datetime({ offset: true }),
+});
+
+// ───────────── Types ─────────────
+export type Gender = z.infer<typeof GenderSchema>;
+export type CategoryMajor = z.infer<typeof CategoryMajorSchema>;
+export type WeightLevel = z.infer<typeof WeightLevelSchema>;
+export type Fit = z.infer<typeof FitSchema>;
+export type GarmentRole = z.infer<typeof GarmentRoleSchema>;
+export type ColorTone = z.infer<typeof ColorToneSchema>;
+export type Lifestyle = z.infer<typeof LifestyleSchema>;
+export type BodyTraits = z.infer<typeof BodyTraitsSchema>;
+export type Profile = z.infer<typeof ProfileSchema>;
+export type ProfileInput = z.infer<typeof ProfileInputSchema>;
+export type GarmentColors = z.infer<typeof GarmentColorsSchema>;
+export type GarmentLabel = z.infer<typeof GarmentLabelSchema>;
+export type Garment = z.infer<typeof GarmentSchema>;
+export type PurchaseVerdict = z.infer<typeof PurchaseVerdictSchema>;
+export type PurchaseAnalysis = z.infer<typeof PurchaseAnalysisSchema>;
+export type PurchaseCheck = z.infer<typeof PurchaseCheckSchema>;

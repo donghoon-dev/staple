@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+/* Neutral, staple-first palette: ivory / charcoal / navy accent. */
+:root {
+  --background: #f7f4ee;
+  --surface: #ffffff;
+  --foreground: #1c1b19;
+  --muted: #6f6a62;
+  --border: #e4ded3;
+  --accent: #1f2a44;
+  --accent-foreground: #f7f4ee;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #141311;
+    --surface: #1e1d1a;
+    --foreground: #f1ece3;
+    --muted: #a39d93;
+    --border: #2f2d29;
+    --accent: #c9d3ea;
+    --accent-foreground: #141311;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  overscroll-behavior-y: none;
+}

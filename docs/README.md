@@ -9,6 +9,7 @@ Documentation is treated with the same rigor as source code. Any change to produ
 | [status.md](status.md) | **Current status, human action items, and next steps.** Start here when resuming work |
 | [product/concept.md](product/concept.md) | Vision, target users, 4 core features, non-goals, and conceptual data schema |
 | [product/naming.md](product/naming.md) | Naming rationale (`Staple`) and evaluated alternatives |
+| [product/domain-schema.md](product/domain-schema.md) | App-layer domain enums, shapes, and gap/duplicate rules (mirrors `src/domain/`) |
 | [product/essentials-matrix.md](product/essentials-matrix.md) | Timeless Men's & Women's Essentials Matrix (Tier 1 & Tier 2 slots, colors, fabrics) |
 | [adr/README.md](adr/README.md) | Architecture & Product Decision Records (technical and business/product rationale) |
 | [journal.md](journal.md) | Chronological work log |
