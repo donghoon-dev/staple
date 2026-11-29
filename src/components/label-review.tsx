@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { SEASONS, getSlotsFor } from "@/data/essentials-matrix";
 import {
   CategoryMajorSchema,
@@ -17,24 +18,27 @@ import { useLocale, useT } from "@/i18n/client";
 const LOW_CONFIDENCE = 0.6;
 
 const inputCls =
-  "w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base focus:border-foreground focus:outline-none";
+  "w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-base focus:border-foreground focus:outline-none";
 
-/** Editable AI tags. The user only taps what looks off (concept.md F2). */
+/** Editable garment tags used both for AI draft review (F2) and editing saved garments. */
 export function LabelReview({
   label,
   gender,
   provider,
+  heading,
   onChange,
 }: {
   label: GarmentLabel;
   gender: Gender;
-  provider: string;
+  provider?: string;
+  heading?: string;
   onChange: (next: GarmentLabel) => void;
 }) {
   const t = useT();
   const locale = useLocale();
   const L = t.labelReview;
   const e = t.enums;
+  const [secondaryText, setSecondaryText] = useState(() => label.colors.secondary.join(", "));
   const set = <K extends keyof GarmentLabel>(key: K, value: GarmentLabel[K]) =>
     onChange({ ...label, [key]: value });
   const slots = getSlotsFor(gender);
@@ -43,8 +47,10 @@ export function LabelReview({
   return (
     <section className="space-y-4 rounded-2xl border border-border bg-surface p-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-semibold">{L.title}</p>
-        <span className="rounded-full bg-border px-2 py-0.5 font-mono text-[10px] text-muted">{provider}</span>
+        <p className="text-sm font-semibold">{heading ?? L.title}</p>
+        {provider && (
+          <span className="rounded-full bg-border px-2 py-0.5 font-mono text-[10px] text-muted">{provider}</span>
+        )}
       </div>
 
       {provider === "mock" && (
@@ -112,6 +118,23 @@ export function LabelReview({
           />
         </Field>
       </div>
+
+      <Field label={L.secondaryColors}>
+        <input
+          className={inputCls}
+          value={secondaryText}
+          placeholder={L.secondaryPlaceholder}
+          onChange={(e) => {
+            const raw = e.target.value;
+            setSecondaryText(raw);
+            const secondary = raw
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean);
+            set("colors", { ...label.colors, secondary });
+          }}
+        />
+      </Field>
 
       <Field label={L.material}>
         <input className={inputCls} value={label.material} onChange={(e) => set("material", e.target.value)} />

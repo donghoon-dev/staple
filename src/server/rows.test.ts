@@ -6,6 +6,7 @@ import {
   garmentFromRow,
   garmentImagePath,
   garmentToRow,
+  garmentUpdateToRow,
   profileFromRow,
   profileToRow,
   purchaseCheckFromRow,
@@ -48,6 +49,25 @@ describe("garment rows", () => {
     expect(() =>
       garmentToRow({ id: GID, userId: USER, imagePath: "x" }, { ...label, seasons: [] }, null),
     ).toThrow();
+  });
+
+  it("normalizes updated fields without immutable key columns", () => {
+    const patch = garmentUpdateToRow(
+      {
+        ...label,
+        title: "  Heavy Navy Tee ",
+        colors: { primary: " navy ", secondary: [" white ", "", "  "], tone: "dark_neutral" },
+        material: "  cotton  ",
+      },
+      "  Soft fabric  ",
+    );
+    expect(patch).not.toHaveProperty("id");
+    expect(patch).not.toHaveProperty("user_id");
+    expect(patch).not.toHaveProperty("image_path");
+    expect(patch.title).toBe("Heavy Navy Tee");
+    expect(patch.colors).toEqual({ primary: "navy", secondary: ["white"], tone: "dark_neutral" });
+    expect(patch.material).toBe("cotton");
+    expect(patch.memo).toBe("Soft fabric");
   });
 });
 

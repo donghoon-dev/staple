@@ -98,27 +98,38 @@ export function garmentFromRow(row: GarmentRow): Garment {
   });
 }
 
-export function garmentToRow(
-  ids: { id: string; userId: string; imagePath: string },
-  label: GarmentLabel,
-  memo: string | null,
-) {
+export function garmentUpdateToRow(label: GarmentLabel, memo: string | null) {
   const l = GarmentLabelSchema.parse(label);
+  const secondary = l.colors.secondary.map((c) => c.trim()).filter(Boolean);
   return {
-    id: ids.id,
-    user_id: ids.userId,
-    image_path: ids.imagePath,
     title: l.title.trim(),
     category_major: l.categoryMajor,
     category_minor: l.categoryMinor.trim(),
     essential_slot_id: l.essentialSlotId,
-    colors: l.colors,
+    colors: {
+      primary: l.colors.primary.trim(),
+      secondary,
+      tone: l.colors.tone,
+    },
     material: l.material.trim(),
     weight_level: l.weightLevel,
     seasons: l.seasons,
     fit: l.fit,
     role: l.role,
-    memo: memo?.trim() || null,
+    memo: memo?.trim().slice(0, 1000) || null,
+  };
+}
+
+export function garmentToRow(
+  ids: { id: string; userId: string; imagePath: string },
+  label: GarmentLabel,
+  memo: string | null,
+) {
+  return {
+    id: ids.id,
+    user_id: ids.userId,
+    image_path: ids.imagePath,
+    ...garmentUpdateToRow(label, memo),
   };
 }
 
