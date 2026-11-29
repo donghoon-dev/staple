@@ -16,6 +16,24 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.5.0",
+    date: "2026-11-30",
+    title: "Buy or Pass",
+    items: [
+      "Snap an item or upload a shop screenshot on Buy or Pass to get a Strong Buy, Conditional Buy, or Pass verdict against your saved closet and body profile.",
+      "See close duplicates in your closet, 2–3 concrete outfit pairings with clickable pieces you already own, and fabric/fit advice in your chosen language.",
+      "Recent checks are saved so you can revisit them, record whether you bought or skipped an item, add a bought item straight to your closet, or delete the record.",
+    ],
+    ko: {
+      title: "살까 말까",
+      items: [
+        "살까 말까에서 옷을 찍거나 쇼핑몰 스크린샷을 올리면, 저장된 내 옷장과 체형 프로필을 바탕으로 사세요·조건부 추천·패스 판정을 바로 받을 수 있어요.",
+        "가진 옷과의 중복 여부, 이미 가진 옷으로 만드는 2–3개 코디 조합(바로 옷장으로 이동 가능), 체형·소재 궁합 조언을 선택한 언어로 볼 수 있어요.",
+        "최근 확인한 기록이 저장되어 다시 보거나 샀어요/안 샀어요를 남기고, 산 옷은 옷장에 바로 추가하거나 기록을 삭제할 수 있어요.",
+      ],
+    },
+  },
+  {
     version: "0.4.0",
     date: "2026-11-29",
     title: "Korean and English",

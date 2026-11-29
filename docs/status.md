@@ -1,8 +1,8 @@
 # Current Status & Next Steps
 
 - **Last Updated**: 2026-11-30
-- **Current Version**: **v0.4.0** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); next release 0.5.0 = Buy or Pass)
-- **Current Phase**: **Phase 1 In Progress** — Steps 1–4, background labeling (0.3.0) and Korean UI (0.4.0) done; **next: real-phone check, then wire `/check` (0.5.0)**
+- **Current Version**: **v0.5.0** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); next release 0.6.0 = Body-profile fit/fabric guidance on Gap & Guide)
+- **Current Phase**: **Phase 1 In Progress** — Steps 1–4, background labeling (0.3.0), Korean UI (0.4.0), and Buy or Pass (0.5.0) done; **next: real-phone check & 0.6.0 body-profile guidance**
 
 ---
 
@@ -35,6 +35,11 @@
   - `src/app/drafts/actions.ts`: upload, status (polling + recovery kick), confirm (draft id → garment id, then next ready draft), discard, re-label with note.
   - `/add` (`add-photos.tsx`): multi-select / repeated camera shots, sequential downscale + upload. Old single-photo form and `labelGarmentAction` removed; `LabelReview` moved to `src/components/`.
   - Closet "Needs review" row (`drafts-row.tsx`), `/closet/review/[id]` (form keyed by draft id). Global `ToastHost` + `DraftWatcher` (polls every 3s only while drafts are queued/labeling, refreshes Closet, toasts ready count).
+- [x] **v0.5.0 — Buy or Pass (`/check`)**
+  - `AnalyzePurchaseInput.locale`: `analyzePurchasePrompt` (`src/ai/prompts.ts`), `GeminiProvider`, and `MockProvider` now output natural Korean verdict reasons, overlap notes, outfit descriptions, body/fabric assessments, and candidate text when `locale === "ko"` (enums, colors, and garment UUIDs stay unchanged).
+  - Persistence (`purchase_checks` table from initial migration): `PurchaseCheckRow` / `checkImagePath` (`<user_id>/checks/<id>.jpg`) / `purchaseCheckFromRow` / `purchaseCheckToRow` in `src/server/rows.ts`; `listPurchaseChecks` / `getPurchaseCheck` in `src/server/data.ts`.
+  - Server Actions (`src/server/check-actions.ts`): `analyzePurchaseAction` (calls `analyzePurchase` with `toProfileSnapshot` + `toClosetSnapshot` + locale, uploads downscaled photo to private bucket, inserts `purchase_checks` row), `setCheckActionAction` (`undecided` / `bought` / `skipped`), `saveCheckToClosetAction` (copies photo into `garments` bucket root and inserts into `garments`, marks `bought`, redirects to `/closet/[id]`), `deleteCheckAction` (hard deletes row + storage photo).
+  - `/check` UI (`src/app/[lang]/check/page.tsx`, `buy-or-pass.tsx`, `check-result.tsx`): profile-gated (`ProfileRequired`), `PhotoCapture` + optional note, structured verdict card (Strong Buy / Conditional Buy / Pass, duplicate & gap badges, candidate tags, clickable closet overlap & outfit pairing thumbnails, body/fabric fit, decision toggle, one-tap Add to closet, two-step delete), and recent checks history.
 - [x] **v0.4.0 — Korean-first i18n** ([ADR 0012](adr/0012-korean-first-i18n.md))
   - Pages live under internal `src/app/[lang]/` (ko, en). `src/lib/supabase/proxy.ts` rewrites `/closet` → `/<staple-locale cookie or ko>/closet` (`localeRewritePath` in `src/i18n/locales.ts`, tested); `/auth/*`, internals and files are not rewritten. Public URLs, PWA `start_url` and OAuth `next` are unchanged.
   - `src/i18n/`: `dictionaries/en.ts` (shape) + `ko.ts` (typed `Dict`), `getT()`/`getLocale()` (server, `next/root-params`), `useT()`/`useLocale()`/`useAppPathname()` (client, via `I18nProvider` in the root layout), `getActionT()` (Server Actions read the cookie), `setLocaleAction`. Metadata via `generateMetadata`.
@@ -54,7 +59,8 @@
 
 ## 2. Verification State (Resume Here)
 
-- `npm test` ✅ 37 tests (v0.4.0). `npm run lint` ✅. `npx tsc --noEmit` ✅. `npm run build` ✅ (clean `.next`; the earlier Turbopack CSS failure did not reproduce with no config change — if it returns, try `@tailwindcss/postcss` + `postcss.config.mjs` per `node_modules/next/dist/docs/01-app/01-getting-started/11-css.md`).
+- `npm test` ✅ 40 tests (v0.5.0). `npm run lint` ✅. `npm run typecheck` ✅. `npm run build` ✅ (clean `.next`, `/ko/check` & `/en/check` Partial Prerendered; the earlier Turbopack CSS failure only occurred from a dirty `.next` cache).
+- **v0.5.0 locally**: unit tests (AI prompt locale, `MockProvider` overlap/pairing/Korean output, `purchase_checks` row round-trip, changelog sync), lint, typecheck, and production build all pass; signed-in end-to-end check on `/check` (real Gemini + Supabase Storage + `purchase_checks` table) pending live browser/phone test.
 - `/add` verified end-to-end in a desktop browser with the mock provider **and with real Gemini** (`.env.local` key; synthetic navy tee → "Plain Navy Crewneck T-Shirt", `M-TOP-01`, served by `gemini-3.5-flash` after `3.8-flash` was overloaded, ~30s).
 - Free-tier Gemini is flaky right now (2.5-flash retired for new users; 3.8/3.7-flash 503 or hang; 3.5-flash-lite consistently ~1s). See ADR 0006 consequences.
 - **Production**: https://staple-rose.vercel.app (Vercel project `staple`, team "donghoon's projects", Hobby; auto-deploys `main`). `GEMINI_API_KEY` set as a Secret env var. `/add` verified on production with real Gemini (~34s: `3.8-flash` failed, served by `3.5-flash`).
@@ -83,7 +89,7 @@
    - If latency stays ~30s, reorder `GEMINI_MODEL` (e.g. `gemini-3.5-flash-lite` first) or move to the paid tier.
 2. **Prompt check with real photos**: label 3–5 real garments; tune `src/ai/prompts.ts` if slot matching/tone is off; revisit model order if latency stays high.
 3. **Verify 0.2.0 on production + phone**: Google sign-in from the home-screen PWA on iOS (must return into the PWA, ADR 0008), profile save, add → save → closet grid → delete.
-4. **Wire `/check`** (Buy or Pass, 0.5.0; pass the locale so verdict text is Korean) to `analyzePurchase` with `toClosetSnapshot` + `toProfileSnapshot`.
+4. **v0.6.0 — Body-profile fit & fabric guidance** on `/gaps` (and optional open-ended advisor) using `buildGapReport` + saved profile traits/avoid notes.
 5. Optionally add offline/service worker later.
 6. **Photo storage capacity check & optional WebP downscale** ([ADR 0010](adr/0010-garment-image-storage.md), [ADR 0013](adr/0013-keep-supabase-primary-defer-drive-backup.md); not urgent). Photos are already downscaled before upload (`src/lib/downscale-image.ts`, longest edge ≤1280px, JPEG ≤900 KB); only that JPEG is stored in the private `garments` bucket, never the original. To do when convenient:
    - Measure real stored sizes (Supabase dashboard → Storage → `garments`, or list object sizes) and estimate how many garments fit in the free 1 GB.

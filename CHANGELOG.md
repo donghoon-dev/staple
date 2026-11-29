@@ -2,6 +2,14 @@
 
 User-facing release notes. The in-app copy lives in `src/data/changelog.ts` and must match this file and `package.json` (`npm test` checks it). Versioning rules: [ADR 0009](docs/adr/0009-versioning-and-roadmap.md).
 
+## v0.5.0 (2026-11-30)
+
+Buy or Pass.
+
+- Snap an item or upload a shop screenshot on Buy or Pass to get a Strong Buy, Conditional Buy, or Pass verdict against your saved closet and body profile.
+- See close duplicates in your closet, 2–3 concrete outfit pairings with clickable pieces you already own, and fabric/fit advice in your chosen language.
+- Recent checks are saved so you can revisit them, record whether you bought or skipped an item, add a bought item straight to your closet, or delete the record.
+
 ## v0.4.0 (2026-11-29)
 
 Korean and English.

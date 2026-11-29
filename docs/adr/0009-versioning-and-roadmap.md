@@ -30,7 +30,7 @@ Staple is now deployed and used on a phone, and features will land one at a time
 | **0.2.0** (shipped 2026-11-29) | Google sign-in (required), profile editing, save garments with photos → real Closet grid | Step 4 (ADR 0008, ADR 0010) |
 | **0.3.0** (shipped 2026-11-29) | Add many photos at once, background labeling with a review queue, faster model order | ADR 0011, ADR 0006 update |
 | **0.4.0** (shipped 2026-11-29) | Korean UI (default) with an English switch | ADR 0012 |
-| **0.5.0** | Buy or Pass against the saved closet and profile | Wire `/check` to `analyzePurchase` |
+| **0.5.0** (shipped 2026-11-30) | Buy or Pass against the saved closet and profile | Wire `/check` to `analyzePurchase` |
 | **0.6.0** | Gap & Guide driven by the real closet; body-profile fit/fabric guidance | `buildGapReport` on stored garments |
 | **1.0.0** | The daily loop (add → closet → gaps → buy or pass) is reliable on a real phone: paid Gemini tier, acceptable latency, offline shell, data deletion in-app | — |
 
