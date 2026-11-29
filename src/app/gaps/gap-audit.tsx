@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import type { Gender, Season } from "@/data/essentials-matrix";
+import type { Garment } from "@/domain/schemas";
 import { SEASONS } from "@/data/essentials-matrix";
 import { buildGapReport, seasonForDate } from "@/domain/gaps";
 import { Segmented } from "@/components/segmented";
@@ -17,9 +18,7 @@ function useCurrentSeason(): Season | null {
   );
 }
 
-export function GapAudit() {
-  // TODO(Step 4): read gender from profile and garments from the repository.
-  const [gender, setGender] = useState<Gender>("male");
+export function GapAudit({ gender, garments }: { gender: Gender; garments: Garment[] }) {
   const [seasonOverride, setSeasonOverride] = useState<Season | null>(null);
   const currentSeason = useCurrentSeason();
   const season = seasonOverride ?? currentSeason;
@@ -28,20 +27,12 @@ export function GapAudit() {
     return <div className="h-64 animate-pulse rounded-2xl bg-surface" />;
   }
 
-  const report = buildGapReport(gender, [], season);
+  const report = buildGapReport(gender, garments, season);
   const pct = Math.round((report.tier1Filled / report.tier1Total) * 100);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
-        <Segmented
-          value={gender}
-          options={[
-            { value: "male", label: "Men's" },
-            { value: "female", label: "Women's" },
-          ]}
-          onChange={setGender}
-        />
         <Segmented
           value={season}
           options={SEASONS.map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) }))}

@@ -2,23 +2,23 @@
 
 import { useState, useTransition } from "react";
 import { PhotoCapture } from "@/components/photo-capture";
-import { Segmented } from "@/components/segmented";
 import { GarmentLabelSchema, type Gender, type GarmentLabel } from "@/domain/schemas";
 import { downscaleForAI } from "@/lib/downscale-image";
-import { labelGarmentAction } from "./actions";
+import { labelGarmentAction, saveGarmentAction } from "./actions";
 import { LabelReview } from "./label-review";
 
-export function AddGarmentForm() {
+export function AddGarmentForm({ gender }: { gender: Gender }) {
   const [file, setFile] = useState<File | null>(null);
   const [memo, setMemo] = useState("");
-  // TODO(Step 4): take gender from the signed-in user's profile instead of a toggle.
-  const [gender, setGender] = useState<Gender>("male");
+  // Downscaled JPEG sent to the AI; the same blob is what gets stored (ADR 0010).
+  const [image, setImage] = useState<Blob | null>(null);
   const [result, setResult] = useState<{ label: GarmentLabel; provider: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   function reset(nextFile: File | null) {
     setFile(nextFile);
+    setImage(null);
     setResult(null);
     setError(null);
   }
@@ -28,11 +28,11 @@ export function AddGarmentForm() {
     setError(null);
     startTransition(async () => {
       try {
-        const image = await downscaleForAI(file);
+        const small = image ?? (await downscaleForAI(file));
+        setImage(small);
         const fd = new FormData();
-        fd.set("image", image, "garment.jpg");
+        fd.set("image", small, "garment.jpg");
         fd.set("memo", memo);
-        fd.set("gender", gender);
         const res = await labelGarmentAction(fd);
         if (res.ok) setResult({ label: res.label, provider: res.provider });
         else setError(res.error);
@@ -42,26 +42,31 @@ export function AddGarmentForm() {
     });
   }
 
+  function save() {
+    if (!result || !image) return;
+    setError(null);
+    startTransition(async () => {
+      const fd = new FormData();
+      fd.set("image", image, "garment.jpg");
+      fd.set("label", JSON.stringify(result.label));
+      fd.set("memo", memo);
+      // Redirects to /closet on success; only failures return.
+      const res = await saveGarmentAction(fd);
+      if (res && !res.ok) setError(res.error);
+    });
+  }
+
   const editedValid = result ? GarmentLabelSchema.safeParse(result.label).success : false;
 
   return (
-    <form className="space-y-5" onSubmit={(e) => e.preventDefault()}>
+    <form
+      className="space-y-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save();
+      }}
+    >
       <PhotoCapture onChange={reset} />
-
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-sm font-medium">Matrix</span>
-        <Segmented
-          value={gender}
-          options={[
-            { value: "male", label: "Men's" },
-            { value: "female", label: "Women's" },
-          ]}
-          onChange={(g) => {
-            setGender(g);
-            setResult(null);
-          }}
-        />
-      </div>
 
       <label className="block">
         <span className="mb-1.5 block text-sm font-medium">Quick note (optional)</span>
@@ -112,11 +117,10 @@ export function AddGarmentForm() {
             </button>
             <button
               type="submit"
-              disabled
-              title="Saving arrives with Supabase (Step 4)"
+              disabled={!editedValid || pending}
               className="min-h-12 rounded-xl bg-foreground text-sm font-semibold text-background disabled:opacity-40"
             >
-              {editedValid ? "Save (Step 4)" : "Fix tags to save"}
+              {pending ? "Working…" : editedValid ? "Save to closet" : "Fix tags to save"}
             </button>
           </div>
         </>

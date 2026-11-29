@@ -1,0 +1,50 @@
+import "server-only";
+import { cache } from "react";
+import type { Garment, Profile } from "@/domain/schemas";
+import { createClient } from "@/lib/supabase/server";
+import { requireUser } from "./auth";
+import { garmentFromRow, profileFromRow, type GarmentRow, type ProfileRow } from "./rows";
+
+export const GARMENT_BUCKET = "garments";
+const SIGNED_URL_TTL_S = 60 * 60;
+
+/** Signed-in user's profile, or null before onboarding. RLS limits rows to the owner. */
+export const getProfile = cache(async (): Promise<Profile | null> => {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("profiles").select("*").eq("user_id", user.id).maybeSingle();
+  if (error) throw new Error(`profiles: ${error.message}`);
+  return data ? profileFromRow(data as ProfileRow) : null;
+});
+
+/** Active (non-archived) garments, newest first. */
+export const listGarments = cache(async (): Promise<Garment[]> => {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("garments")
+    .select("*")
+    .is("archived_at", null)
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(`garments: ${error.message}`);
+  return (data as GarmentRow[]).map(garmentFromRow);
+});
+
+export async function getGarment(id: string): Promise<Garment | null> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("garments").select("*").eq("id", id).maybeSingle();
+  if (error) throw new Error(`garments: ${error.message}`);
+  return data ? garmentFromRow(data as GarmentRow) : null;
+}
+
+/** Short-lived URLs for private photos, keyed by image path. */
+export async function signImageUrls(paths: string[]): Promise<Record<string, string>> {
+  if (paths.length === 0) return {};
+  const supabase = await createClient();
+  const { data, error } = await supabase.storage.from(GARMENT_BUCKET).createSignedUrls(paths, SIGNED_URL_TTL_S);
+  if (error) throw new Error(`storage: ${error.message}`);
+  const out: Record<string, string> = {};
+  for (const item of data) if (item.path && item.signedUrl) out[item.path] = item.signedUrl;
+  return out;
+}
