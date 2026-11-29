@@ -3,12 +3,16 @@
  * Spec: docs/product/domain-schema.md. DB column names are snake_case; app layer is camelCase.
  */
 import { z } from "zod";
-import { ESSENTIAL_SLOT_IDS, SEASONS } from "@/data/essentials-matrix";
+import { ESSENTIAL_SLOT_IDS, SEASONS, SLOT_CATEGORIES } from "@/data/essentials-matrix";
 
 // ───────────── Enums ─────────────
 export const GenderSchema = z.enum(["male", "female"]);
 export const SeasonSchema = z.enum(SEASONS);
-export const EssentialSlotIdSchema = z.enum(ESSENTIAL_SLOT_IDS);
+export const SlotCategorySchema = z.enum(SLOT_CATEGORIES);
+export const StandardSlotIdSchema = z.enum(ESSENTIAL_SLOT_IDS);
+export const CUSTOM_SLOT_ID_RE = /^U-[a-z0-9]{6,12}$/;
+export const CustomSlotIdSchema = z.string().regex(CUSTOM_SLOT_ID_RE, "Invalid custom slot ID");
+export const EssentialSlotIdSchema = z.union([StandardSlotIdSchema, CustomSlotIdSchema]);
 
 export const CategoryMajorSchema = z.enum([
   "outerwear",
@@ -31,7 +35,24 @@ export const LifestyleSchema = z.enum([
 export const PurchaseVerdictSchema = z.enum(["strong_buy", "conditional_buy", "pass"]);
 export const FinalActionSchema = z.enum(["bought", "skipped", "undecided"]);
 
-// ───────────── F1 · Profile ─────────────
+// ───────────── F1 · Profile & Personal Matrix Overlay (v0.7.0) ─────────────
+export const CustomEssentialSlotSchema = z.object({
+  id: CustomSlotIdSchema,
+  tier: z.union([z.literal(1), z.literal(2)]).default(1),
+  category: SlotCategorySchema,
+  item: z.string().trim().min(1).max(80),
+  colors: z.array(z.string().trim().min(1).max(30)).min(1).max(4),
+  fabric: z.string().trim().min(1).max(120),
+  seasons: z.array(SeasonSchema).min(1).max(4),
+  tip: z.string().trim().max(240).default(""),
+});
+
+export const MatrixOverlaySchema = z.object({
+  hide: z.array(StandardSlotIdSchema).default([]),
+  promote: z.array(StandardSlotIdSchema).default([]),
+  custom: z.array(CustomEssentialSlotSchema).max(20).default([]),
+});
+
 export const BodyTraitsSchema = z.object({
   shoulders: z.enum(["narrow", "average", "broad"]).optional(),
   lowerBody: z.enum(["slim", "average", "developed"]).optional(),
@@ -48,12 +69,14 @@ export const ProfileSchema = z.object({
   bodyTraits: BodyTraitsSchema,
   lifestyle: LifestyleSchema,
   avoidNotes: z.string().max(1000).default(""),
+  matrixOverlay: MatrixOverlaySchema.default({ hide: [], promote: [], custom: [] }),
   createdAt: z.iso.datetime({ offset: true }),
   updatedAt: z.iso.datetime({ offset: true }),
 });
 
 export const ProfileInputSchema = ProfileSchema.omit({
   userId: true,
+  matrixOverlay: true,
   createdAt: true,
   updatedAt: true,
 });
@@ -137,8 +160,48 @@ export const RecommendationPlanSchema = z.object({
   items: z.array(RecommendationItemSchema).min(1).max(5),
 });
 
+// ───────────── F5 · Personal Matrix AI Proposal (v0.7.0) ─────────────
+export const MatrixCustomProposalSchema = z.object({
+  tier: z.union([z.literal(1), z.literal(2)]),
+  category: SlotCategorySchema,
+  item: z.string().trim().min(1).max(80),
+  colors: z.array(z.string().trim().min(1).max(30)).min(1).max(3),
+  fabric: z.string().trim().min(1).max(120),
+  seasons: z.array(SeasonSchema).min(1).max(4),
+  tip: z.string().trim().max(200).default(""),
+  reason: z.string().trim().min(1).max(200),
+});
+
+export const MatrixProposalSchema = z.object({
+  summary: z.string().trim().min(1).max(400),
+  hide: z
+    .array(
+      z.object({
+        slotId: StandardSlotIdSchema,
+        reason: z.string().trim().min(1).max(200),
+      }),
+    )
+    .max(8)
+    .default([]),
+  promote: z
+    .array(
+      z.object({
+        slotId: StandardSlotIdSchema,
+        reason: z.string().trim().min(1).max(200),
+      }),
+    )
+    .max(6)
+    .default([]),
+  addCustom: z.array(MatrixCustomProposalSchema).max(5).default([]),
+});
+
 // ───────────── Types ─────────────
 export type Gender = z.infer<typeof GenderSchema>;
+export type SlotId = z.infer<typeof EssentialSlotIdSchema>;
+export type CustomEssentialSlot = z.infer<typeof CustomEssentialSlotSchema>;
+export type MatrixOverlay = z.infer<typeof MatrixOverlaySchema>;
+export type MatrixCustomProposal = z.infer<typeof MatrixCustomProposalSchema>;
+export type MatrixProposal = z.infer<typeof MatrixProposalSchema>;
 export type CategoryMajor = z.infer<typeof CategoryMajorSchema>;
 export type WeightLevel = z.infer<typeof WeightLevelSchema>;
 export type Fit = z.infer<typeof FitSchema>;

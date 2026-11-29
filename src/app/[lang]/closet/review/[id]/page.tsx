@@ -39,6 +39,7 @@ async function Review({ params }: { params: PageProps<"/[lang]/closet/review/[id
       error={draft.error}
       memo={draft.memo ?? ""}
       gender={profile.gender}
+      overlay={profile.matrixOverlay}
       imageUrl={urls[draft.imagePath] ?? null}
     />
   );

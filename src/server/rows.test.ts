@@ -7,6 +7,7 @@ import {
   garmentImagePath,
   garmentToRow,
   garmentUpdateToRow,
+  matrixOverlayToRowPatch,
   profileFromRow,
   profileToRow,
   purchaseCheckFromRow,
@@ -75,6 +76,17 @@ describe("garment rows", () => {
   it("rejects malformed purchase dates", () => {
     expect(() => garmentUpdateToRow(label, { purchasedOn: "2025/10/12" })).toThrow();
   });
+
+  it("round-trips custom U- slot IDs on garments", () => {
+    const path = garmentImagePath(USER, GID);
+    const row = garmentToRow(
+      { id: GID, userId: USER, imagePath: path },
+      { ...label, essentialSlotId: "U-k3m9p2" },
+      null,
+    );
+    const g = garmentFromRow({ ...row, archived_at: null, created_at: "2026-11-30T10:00:00+00:00" });
+    expect(g.essentialSlotId).toBe("U-k3m9p2");
+  });
 });
 
 describe("profile rows", () => {
@@ -100,6 +112,37 @@ describe("profile rows", () => {
     expect(p.heightCm).toBe(178);
     expect(p.weightKg).toBe(72.5);
     expect(p.bodyTraits.shoulders).toBe("broad");
+    expect(p.matrixOverlay).toEqual({ hide: [], promote: [], custom: [] });
+
+    const patch = matrixOverlayToRowPatch(
+      {
+        hide: ["M-OUT-01"],
+        promote: ["M-OUT-05"],
+        custom: [
+          {
+            id: "U-k3m9p2",
+            tier: 1,
+            category: "outerwear",
+            item: "Zip Hoodie",
+            colors: ["charcoal"],
+            fabric: "French terry",
+            seasons: ["fall"],
+            tip: "",
+          },
+        ],
+      },
+      new Date("2026-11-30T00:00:00Z"),
+    );
+    const pWithOverlay = profileFromRow({
+      ...row,
+      ...patch,
+      height_cm: "178.0",
+      weight_kg: "72.5",
+      created_at: "2026-11-29T00:00:00+00:00",
+    });
+    expect(pWithOverlay.matrixOverlay.hide).toEqual(["M-OUT-01"]);
+    expect(pWithOverlay.matrixOverlay.promote).toEqual(["M-OUT-05"]);
+    expect(pWithOverlay.matrixOverlay.custom[0]?.id).toBe("U-k3m9p2");
   });
 });
 

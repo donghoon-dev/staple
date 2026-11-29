@@ -3,13 +3,21 @@ import type { Garment, GarmentLabel } from "@/domain/schemas";
 import { MockProvider } from "./mock";
 import {
   garmentLabelJsonSchema,
+  matrixProposalJsonSchema,
   parseGarmentLabel,
+  parseMatrixProposal,
   parseModelJson,
   parsePurchaseAnalysis,
   parseRecommendationPlan,
   recommendationPlanJsonSchema,
 } from "./output";
-import { analyzePurchasePrompt, labelGarmentPrompt, matrixDigest, recommendEssentialsPrompt } from "./prompts";
+import {
+  analyzePurchasePrompt,
+  labelGarmentPrompt,
+  matrixDigest,
+  proposeMatrixOverlayPrompt,
+  recommendEssentialsPrompt,
+} from "./prompts";
 import { AIError } from "./provider";
 import { toClosetSnapshot } from "./snapshot";
 import { GarmentLabelSchema } from "@/domain/schemas";
@@ -151,6 +159,71 @@ describe("model output parsing", () => {
     expect(schemaJson).not.toContain("M-TOP-01");
     expect(schemaJson).not.toContain("$schema");
   });
+
+  it("injects custom overlay slots into schemas and nulls hidden slots", () => {
+    const overlay = {
+      hide: ["M-OUT-03" as const],
+      promote: [],
+      custom: [
+        {
+          id: "U-k3m9p2",
+          tier: 1 as const,
+          category: "outerwear" as const,
+          item: "Zip Hoodie",
+          colors: ["charcoal"],
+          fabric: "French terry",
+          seasons: ["spring" as const, "fall" as const],
+          tip: "",
+        },
+      ],
+    };
+    const schemaJson = JSON.stringify(garmentLabelJsonSchema("male", overlay));
+    expect(schemaJson).toContain("U-k3m9p2");
+    expect(schemaJson).not.toContain("M-OUT-03");
+
+    // Hidden slot gets nulled; valid custom slot is preserved
+    expect(parseGarmentLabel(JSON.stringify(label), "male", overlay).essentialSlotId).toBeNull();
+    expect(
+      parseGarmentLabel(JSON.stringify({ ...label, essentialSlotId: "U-k3m9p2" }), "male", overlay)
+        .essentialSlotId,
+    ).toBe("U-k3m9p2");
+  });
+
+  it("sanitizes matrix proposals against current overlay eligibility", () => {
+    const overlay = { hide: ["M-OUT-01" as const], promote: ["M-OUT-05" as const], custom: [] };
+    const text = JSON.stringify({
+      summary: "Tailored adjustments",
+      hide: [
+        { slotId: "M-OUT-01", reason: "already hidden" },
+        { slotId: "M-OUT-02", reason: "valid hide" },
+      ],
+      promote: [
+        { slotId: "M-OUT-05", reason: "already promoted" },
+        { slotId: "M-OUT-03", reason: "already tier 1" },
+        { slotId: "M-OUT-06", reason: "valid promote" },
+      ],
+      addCustom: [
+        {
+          tier: 1,
+          category: "outerwear",
+          item: "Zip Hoodie",
+          colors: ["charcoal"],
+          fabric: "French terry",
+          seasons: ["fall"],
+          tip: "",
+          reason: "Daily casual outer",
+        },
+      ],
+    });
+    const proposal = parseMatrixProposal(text, "male", overlay);
+    expect(proposal.hide.map((h) => h.slotId)).toEqual(["M-OUT-02"]);
+    expect(proposal.promote.map((p) => p.slotId)).toEqual(["M-OUT-06"]);
+    expect(proposal.addCustom).toHaveLength(1);
+
+    const schemaJson = JSON.stringify(matrixProposalJsonSchema("male", overlay));
+    expect(schemaJson).toContain("M-OUT-06");
+    expect(schemaJson).not.toContain("$schema");
+  });
 });
 
 describe("prompts", () => {
@@ -255,5 +328,26 @@ describe("MockProvider", () => {
     expect(plan.items[0].slotId).toBe("M-OUT-03");
     expect(plan.items[0].outfitPairings[0]?.garmentIds).toEqual([ID_B]);
     expect(plan.summary).toContain("178cm");
+  });
+
+  it("proposes matrix overlay adjustments for casual requests", async () => {
+    const p = new MockProvider();
+    const prompt = proposeMatrixOverlayPrompt({
+      profile: { gender: "male", heightCm: 178, weightKg: 72, bodyTraits: {}, lifestyle: "relaxed_casual" },
+      closet: [],
+      request: "재택근무가 많아 블레이저는 안 입어요",
+      locale: "ko",
+    });
+    expect(prompt.system).toContain("M-OUT-01");
+    expect(prompt.system).toContain("concise Korean");
+
+    const proposal = await p.proposeMatrixOverlay({
+      profile: { gender: "male", heightCm: 178, weightKg: 72, bodyTraits: {}, lifestyle: "relaxed_casual" },
+      closet: [],
+      request: "재택근무 위주라 편한 옷이 필요해요",
+      locale: "ko",
+    });
+    expect(proposal.hide.some((h) => h.slotId === "M-OUT-01")).toBe(true);
+    expect(proposal.addCustom.length).toBeGreaterThan(0);
   });
 });

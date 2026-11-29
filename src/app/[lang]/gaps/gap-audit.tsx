@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import type { ClosetThumb } from "@/app/[lang]/check/check-result";
 import { Segmented } from "@/components/segmented";
 import { SEASONS, type Season } from "@/data/essentials-matrix";
-import { colorName, slotText } from "@/data/essentials-matrix.ko";
+import { colorName } from "@/data/essentials-matrix.ko";
 import {
   buildGapReport,
   rankRecommendationCandidates,
@@ -12,8 +12,10 @@ import {
   seasonForDate,
   type SlotStatus,
 } from "@/domain/gaps";
-import type { Garment, Profile } from "@/domain/schemas";
+import { countOverlayChanges, effectiveSlotText } from "@/domain/matrix";
+import type { Garment, MatrixOverlay, Profile } from "@/domain/schemas";
 import { useLocale, useT } from "@/i18n/client";
+import { MatrixEditor } from "./matrix-editor";
 import { RecommendationsSection } from "./recommendations-section";
 
 const noopSubscribe = () => () => {};
@@ -42,32 +44,66 @@ export function GapAudit({
   const locale = useLocale();
   const [seasonOverride, setSeasonOverride] = useState<Season | null>(null);
   const [showTier2, setShowTier2] = useState(false);
+  const [overlay, setOverlay] = useState<MatrixOverlay>(profile.matrixOverlay);
+  const [editingMatrix, setEditingMatrix] = useState(false);
   const currentSeason = useCurrentSeason();
   const season = seasonOverride ?? currentSeason;
+
+  if (editingMatrix) {
+    return (
+      <MatrixEditor
+        gender={profile.gender}
+        overlay={overlay}
+        onOverlayChange={setOverlay}
+        onDone={() => {
+          setEditingMatrix(false);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+      />
+    );
+  }
 
   if (!season) {
     return <div className="h-64 animate-pulse rounded-2xl bg-surface" />;
   }
 
-  const report = buildGapReport(profile.gender, garments, season);
+  const effectiveProfile: Profile = { ...profile, matrixOverlay: overlay };
+  const report = buildGapReport(profile.gender, garments, season, overlay);
   const candidates = rankRecommendationCandidates({
     gender: profile.gender,
     lifestyle: profile.lifestyle,
     garments,
     season,
+    overlay,
     limit: 4,
   });
-  const stateKey = recommendationStateKey({ profile, garments, season, locale });
-  const pct = Math.round((report.tier1Filled / report.tier1Total) * 100);
+  const stateKey = recommendationStateKey({ profile: effectiveProfile, garments, season, locale });
+  const pct = report.tier1Total > 0 ? Math.round((report.tier1Filled / report.tier1Total) * 100) : 100;
+  const changes = countOverlayChanges(profile.gender, overlay);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Segmented
           value={season}
           options={SEASONS.map((s) => ({ value: s, label: t.enums.season[s] }))}
           onChange={setSeasonOverride}
         />
+        <button
+          type="button"
+          onClick={() => {
+            setEditingMatrix(true);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-xs font-semibold active:opacity-80"
+        >
+          <span>{t.gaps.customizeButton}</span>
+          {changes.total > 0 && (
+            <span className="rounded-full bg-accent/15 px-1.5 py-0.5 text-[10px] font-semibold">
+              {t.gaps.customizeCount(changes.total)}
+            </span>
+          )}
+        </button>
       </div>
 
       <RecommendationsSection
@@ -96,22 +132,24 @@ export function GapAudit({
 
       <SlotChecklist items={report.tier1} />
 
-      <section className="space-y-3">
-        <button
-          type="button"
-          onClick={() => setShowTier2((prev) => !prev)}
-          className="flex min-h-11 w-full items-center justify-between rounded-2xl border border-border bg-surface px-4 py-3 text-left active:opacity-80"
-        >
-          <div>
-            <p className="text-sm font-medium">{t.gaps.tier2}</p>
-            <p className="text-xs text-muted">{t.gaps.tier2Summary(report.tier2Filled, report.tier2Total)}</p>
-          </div>
-          <span className="text-xs font-medium text-muted">
-            {showTier2 ? t.gaps.hideTier2 : t.gaps.showTier2}
-          </span>
-        </button>
-        {showTier2 && <SlotChecklist items={report.tier2} />}
-      </section>
+      {report.tier2Total > 0 && (
+        <section className="space-y-3">
+          <button
+            type="button"
+            onClick={() => setShowTier2((prev) => !prev)}
+            className="flex min-h-11 w-full items-center justify-between rounded-2xl border border-border bg-surface px-4 py-3 text-left active:opacity-80"
+          >
+            <div>
+              <p className="text-sm font-medium">{t.gaps.tier2}</p>
+              <p className="text-xs text-muted">{t.gaps.tier2Summary(report.tier2Filled, report.tier2Total)}</p>
+            </div>
+            <span className="text-xs font-medium text-muted">
+              {showTier2 ? t.gaps.hideTier2 : t.gaps.showTier2}
+            </span>
+          </button>
+          {showTier2 && <SlotChecklist items={report.tier2} />}
+        </section>
+      )}
     </div>
   );
 }
@@ -122,12 +160,24 @@ function SlotChecklist({ items }: { items: SlotStatus[] }) {
   return (
     <ol className="space-y-2">
       {items.map(({ slot, ownedCount, inSeason }) => {
-        const text = slotText(slot, locale);
+        const text = effectiveSlotText(slot, locale);
         return (
           <li key={slot.id} className="rounded-xl border border-border bg-surface px-4 py-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-sm font-medium leading-snug">{text.item}</p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <p className="text-sm font-medium leading-snug">{text.item}</p>
+                  {slot.isCustom && (
+                    <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold">
+                      {t.gaps.customBadge}
+                    </span>
+                  )}
+                  {slot.promoted && (
+                    <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold">
+                      {t.gaps.promotedBadge}
+                    </span>
+                  )}
+                </div>
                 <p className="mt-0.5 text-xs text-muted">
                   {[...slot.colors, ...slot.altColors].map((c) => colorName(c, locale)).join(" · ")} — {text.fabric}
                 </p>

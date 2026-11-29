@@ -5,9 +5,15 @@ import { GarmentMetaFields } from "@/components/garment-meta-fields";
 import { ImageCropperModal } from "@/components/image-cropper";
 import { LabelReview } from "@/components/label-review";
 import { showToast } from "@/components/toast";
-import { getSlot } from "@/data/essentials-matrix";
-import { colorName, slotText } from "@/data/essentials-matrix.ko";
-import { GarmentLabelSchema, type Garment, type GarmentLabel, type Gender } from "@/domain/schemas";
+import { colorName } from "@/data/essentials-matrix.ko";
+import { effectiveSlotText, findEffectiveSlot } from "@/domain/matrix";
+import {
+  GarmentLabelSchema,
+  type Garment,
+  type GarmentLabel,
+  type Gender,
+  type MatrixOverlay,
+} from "@/domain/schemas";
 import { useLocale, useT } from "@/i18n/client";
 import { replaceGarmentPhotoAction, updateGarmentAction } from "../actions";
 import { DeleteGarment } from "./delete-garment";
@@ -35,10 +41,12 @@ export function GarmentDetailClient({
   initialGarment,
   imageUrl: initialImageUrl,
   gender,
+  overlay,
 }: {
   initialGarment: Garment;
   imageUrl: string | null;
   gender: Gender;
+  overlay?: MatrixOverlay;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -56,7 +64,9 @@ export function GarmentDetailClient({
   const [saving, startTransition] = useTransition();
 
   const valid = GarmentLabelSchema.safeParse(draftLabel).success;
-  const slot = garment.essentialSlotId ? getSlot(garment.essentialSlotId) : undefined;
+  const slot = garment.essentialSlotId
+    ? findEffectiveSlot(garment.essentialSlotId, gender, overlay)
+    : null;
 
   function startEdit() {
     setDraftLabel(toEditableLabel(garment));
@@ -109,7 +119,7 @@ export function GarmentDetailClient({
     [
       t.garment.slot,
       garment.essentialSlotId
-        ? `${garment.essentialSlotId}${slot ? ` · ${slotText(slot, locale).item}` : ""}`
+        ? `${garment.essentialSlotId}${slot ? ` · ${effectiveSlotText(slot, locale).item}` : ""}`
         : t.common.none,
     ],
     [
@@ -157,6 +167,7 @@ export function GarmentDetailClient({
             key={garment.id}
             label={draftLabel}
             gender={gender}
+            overlay={overlay}
             heading={t.garment.editTitle}
             onChange={setDraftLabel}
           />

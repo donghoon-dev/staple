@@ -35,6 +35,7 @@ async function GarmentDetail({ params }: { params: PageProps<"/[lang]/closet/[id
       initialGarment={garment}
       imageUrl={urls[garment.imagePath] ?? null}
       gender={gender}
+      overlay={profile?.matrixOverlay}
     />
   );
 }

@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import type { ClosetThumb } from "@/app/[lang]/check/check-result";
 import type { Season } from "@/data/essentials-matrix";
-import { colorName, slotText } from "@/data/essentials-matrix.ko";
+import { colorName } from "@/data/essentials-matrix.ko";
 import type { RankedCandidate, RecommendationReasonTag } from "@/domain/gaps";
+import { effectiveSlotText } from "@/domain/matrix";
 import { RecommendationPlanSchema, type RecommendationPlan } from "@/domain/schemas";
 import { useLocale, useT } from "@/i18n/client";
 import { generateRecommendationsAction } from "@/server/recommendation-actions";
@@ -154,7 +155,7 @@ export function RecommendationsSection({
       <ol className="space-y-3">
         {candidates.map((cand, index) => {
           const { slot, reasons, compatibleOwnedCount } = cand;
-          const text = slotText(slot, locale);
+          const text = effectiveSlotText(slot, locale);
           const ai = itemBySlot.get(slot.id);
           const colorsDisplay = [...slot.colors, ...slot.altColors]
             .map((c) => colorName(c, locale))
@@ -172,6 +173,16 @@ export function RecommendationsSection({
                     </span>
                     <span className="font-mono text-[10px] text-muted">{slot.id}</span>
                     <span className="text-[11px] text-muted">{t.enums.category[slot.category]}</span>
+                    {slot.isCustom && (
+                      <span className="rounded-full bg-accent/15 px-1.5 py-0.5 text-[10px] font-semibold">
+                        {G.customBadge}
+                      </span>
+                    )}
+                    {slot.promoted && (
+                      <span className="rounded-full bg-accent/15 px-1.5 py-0.5 text-[10px] font-semibold">
+                        {G.promotedBadge}
+                      </span>
+                    )}
                   </div>
                   <h3 className="mt-1.5 text-sm font-semibold leading-snug">{ai ? ai.headline : text.item}</h3>
                 </div>

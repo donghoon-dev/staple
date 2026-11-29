@@ -3,15 +3,18 @@
  * Rows are validated through the Zod domain schemas so bad data never reaches the UI or prompts.
  */
 import { z } from "zod";
+import { EMPTY_MATRIX_OVERLAY, normalizeMatrixOverlay } from "@/domain/matrix";
 import {
   GarmentLabelSchema,
   GarmentSchema,
+  MatrixOverlaySchema,
   ProfileInputSchema,
   ProfileSchema,
   PurchaseAnalysisSchema,
   PurchaseCheckSchema,
   type Garment,
   type GarmentLabel,
+  type MatrixOverlay,
   type Profile,
   type ProfileInput,
   type PurchaseAnalysis,
@@ -26,6 +29,7 @@ export interface ProfileRow {
   body_traits: unknown;
   lifestyle: string;
   avoid_notes: string;
+  matrix_overlay?: unknown;
   created_at: string;
   updated_at: string;
 }
@@ -52,6 +56,7 @@ export interface GarmentRow {
 }
 
 export function profileFromRow(row: ProfileRow): Profile {
+  const rawOverlay = MatrixOverlaySchema.catch(EMPTY_MATRIX_OVERLAY).parse(row.matrix_overlay ?? {});
   return ProfileSchema.parse({
     userId: row.user_id,
     gender: row.gender,
@@ -60,9 +65,18 @@ export function profileFromRow(row: ProfileRow): Profile {
     bodyTraits: row.body_traits ?? {},
     lifestyle: row.lifestyle,
     avoidNotes: row.avoid_notes,
+    matrixOverlay: normalizeMatrixOverlay(rawOverlay),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   });
+}
+
+export function matrixOverlayToRowPatch(overlay: MatrixOverlay, now: Date) {
+  const parsed = normalizeMatrixOverlay(MatrixOverlaySchema.parse(overlay));
+  return {
+    matrix_overlay: parsed,
+    updated_at: now.toISOString(),
+  };
 }
 
 export function profileToRow(userId: string, input: ProfileInput, now: Date) {

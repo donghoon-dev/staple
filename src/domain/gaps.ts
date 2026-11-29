@@ -4,15 +4,17 @@
  */
 import {
   DUPLICATE_EXEMPT_SLOT_IDS,
-  getSlotsFor,
   SEASONS,
-  type EssentialSlot,
-  type EssentialSlotId,
   type Gender,
   type Season,
   type SlotCategory,
 } from "@/data/essentials-matrix";
-import type { Garment, Lifestyle, Profile } from "@/domain/schemas";
+import {
+  normalizeMatrixOverlay,
+  resolveEffectiveMatrix,
+  type EffectiveSlot,
+} from "@/domain/matrix";
+import type { Garment, Lifestyle, MatrixOverlay, Profile, SlotId } from "@/domain/schemas";
 import type { Locale } from "@/i18n/locales";
 
 type GarmentLike = Pick<Garment, "essentialSlotId" | "archivedAt" | "colors">;
@@ -36,7 +38,7 @@ function nextSeason(season: Season): Season {
 }
 
 export interface SlotStatus {
-  slot: EssentialSlot;
+  slot: EffectiveSlot;
   ownedCount: number;
   inSeason: boolean;
 }
@@ -65,8 +67,9 @@ function buildTierStatuses(
   tier: 1 | 2,
   counts: ReadonlyMap<string, number>,
   season: Season,
+  overlay?: MatrixOverlay | null,
 ): SlotStatus[] {
-  const list: SlotStatus[] = getSlotsFor(gender, tier).map((slot) => ({
+  const list: SlotStatus[] = resolveEffectiveMatrix(gender, overlay, tier).map((slot) => ({
     slot,
     ownedCount: counts.get(slot.id) ?? 0,
     inSeason: (slot.seasons as readonly Season[]).includes(season),
@@ -80,14 +83,15 @@ export function buildGapReport(
   gender: Gender,
   garments: readonly GarmentLike[],
   season: Season,
+  overlay?: MatrixOverlay | null,
 ): GapReport {
   const counts = new Map<string, number>();
   for (const g of activeGarments(garments)) {
     if (g.essentialSlotId) counts.set(g.essentialSlotId, (counts.get(g.essentialSlotId) ?? 0) + 1);
   }
 
-  const tier1 = buildTierStatuses(gender, 1, counts, season);
-  const tier2 = buildTierStatuses(gender, 2, counts, season);
+  const tier1 = buildTierStatuses(gender, 1, counts, season, overlay);
+  const tier2 = buildTierStatuses(gender, 2, counts, season, overlay);
 
   const inSeason = tier1.filter((s) => s.inSeason);
   return {
@@ -115,7 +119,7 @@ export type RecommendationReasonTag =
   | "versatile_pairings";
 
 export interface RankedCandidate {
-  slot: EssentialSlot;
+  slot: EffectiveSlot;
   score: number;
   inSeason: boolean;
   reasons: RecommendationReasonTag[];
@@ -131,20 +135,20 @@ const COMPLEMENTARY_CATEGORIES: Record<SlotCategory, readonly Garment["categoryM
   footwear: ["bottoms", "skirts_dresses", "outerwear"],
 };
 
-const LIFESTYLE_AFFINITY: Record<Lifestyle, ReadonlySet<EssentialSlotId>> = {
-  business_formal: new Set<EssentialSlotId>([
+const LIFESTYLE_AFFINITY: Record<Lifestyle, ReadonlySet<string>> = {
+  business_formal: new Set<string>([
     "M-OUT-01", "M-OUT-03", "M-OUT-06", "M-TOP-03", "M-TOP-04", "M-BOT-04", "M-SHO-02",
     "W-OUT-01", "W-OUT-02", "W-OUT-03", "W-OUT-06", "W-TOP-03", "W-TOP-05", "W-BOT-03", "W-DRS-01", "W-DRS-02", "W-SHO-01", "W-SHO-02",
   ]),
-  business_casual: new Set<EssentialSlotId>([
+  business_casual: new Set<string>([
     "M-OUT-01", "M-OUT-03", "M-OUT-05", "M-TOP-03", "M-TOP-04", "M-BOT-01", "M-BOT-03", "M-BOT-04", "M-SHO-02",
     "W-OUT-01", "W-OUT-02", "W-OUT-03", "W-OUT-05", "W-TOP-03", "W-TOP-04", "W-TOP-05", "W-BOT-02", "W-BOT-03", "W-BOT-04", "W-DRS-01", "W-SHO-01",
   ]),
-  smart_casual: new Set<EssentialSlotId>([
+  smart_casual: new Set<string>([
     "M-OUT-01", "M-OUT-02", "M-OUT-03", "M-TOP-01", "M-TOP-03", "M-TOP-04", "M-BOT-01", "M-BOT-03", "M-BOT-04", "M-SHO-01",
     "W-OUT-01", "W-OUT-02", "W-OUT-03", "W-OUT-05", "W-TOP-01", "W-TOP-03", "W-TOP-04", "W-BOT-01", "W-BOT-02", "W-BOT-03", "W-BOT-04", "W-SHO-01",
   ]),
-  relaxed_casual: new Set<EssentialSlotId>([
+  relaxed_casual: new Set<string>([
     "M-OUT-02", "M-OUT-04", "M-OUT-05", "M-TOP-01", "M-TOP-02", "M-TOP-05", "M-BOT-02", "M-BOT-03", "M-BOT-05", "M-SHO-01",
     "W-OUT-04", "W-OUT-05", "W-TOP-01", "W-TOP-02", "W-TOP-04", "W-TOP-08", "W-BOT-01", "W-BOT-04", "W-BOT-05", "W-SHO-01",
   ]),
@@ -160,9 +164,10 @@ export function rankRecommendationCandidates(input: {
   lifestyle: Lifestyle;
   garments: readonly RankableGarment[];
   season: Season;
+  overlay?: MatrixOverlay | null;
   limit?: number;
 }): RankedCandidate[] {
-  const { gender, lifestyle, garments, season, limit = 4 } = input;
+  const { gender, lifestyle, garments, season, overlay, limit = 4 } = input;
   const active = activeGarments(garments);
   const ownedSlots = new Set<string>();
   const categoryCounts = new Map<string, number>();
@@ -177,7 +182,7 @@ export function rankRecommendationCandidates(input: {
   const affinity = LIFESTYLE_AFFINITY[lifestyle];
 
   const scored: RankedCandidate[] = [];
-  for (const slot of getSlotsFor(gender)) {
+  for (const slot of resolveEffectiveMatrix(gender, overlay)) {
     if (ownedSlots.has(slot.id)) continue;
 
     const reasons: RecommendationReasonTag[] = [];
@@ -256,9 +261,11 @@ export function rankRecommendationCandidates(input: {
   return picked;
 }
 
-/** Deterministic state fingerprint for caching AI recommendations per profile + closet + season + locale. */
+/** Deterministic state fingerprint for caching AI recommendations per profile + overlay + closet + season + locale. */
 export function recommendationStateKey(input: {
-  profile: Pick<Profile, "gender" | "heightCm" | "weightKg" | "bodyTraits" | "lifestyle" | "avoidNotes">;
+  profile: Pick<Profile, "gender" | "heightCm" | "weightKg" | "bodyTraits" | "lifestyle" | "avoidNotes"> & {
+    matrixOverlay?: MatrixOverlay | null;
+  };
   garments: readonly Pick<
     Garment,
     | "id"
@@ -291,8 +298,9 @@ export function recommendationStateKey(input: {
     }))
     .sort((a, b) => a.id.localeCompare(b.id));
 
+  const overlay = normalizeMatrixOverlay(input.profile.matrixOverlay);
   const payload = JSON.stringify({
-    v: 1,
+    v: 2,
     season: input.season,
     locale: input.locale,
     p: {
@@ -302,6 +310,11 @@ export function recommendationStateKey(input: {
       l: input.profile.lifestyle,
       bt: input.profile.bodyTraits,
       av: input.profile.avoidNotes.trim(),
+      mo: {
+        h: [...overlay.hide].sort(),
+        p: [...overlay.promote].sort(),
+        c: [...overlay.custom].sort((a, b) => a.id.localeCompare(b.id)),
+      },
     },
     closet: active,
   });
@@ -324,11 +337,11 @@ export function recommendationStateKey(input: {
  * and the same primary color family. Base tees are exempt.
  */
 export function isDuplicateRisk(
-  candidate: { essentialSlotId: EssentialSlotId | null; colors: { primary: string } },
+  candidate: { essentialSlotId: SlotId | null; colors: { primary: string } },
   garments: readonly GarmentLike[],
 ): boolean {
   const slotId = candidate.essentialSlotId;
-  if (!slotId || DUPLICATE_EXEMPT_SLOT_IDS.includes(slotId)) return false;
+  if (!slotId || (DUPLICATE_EXEMPT_SLOT_IDS as readonly string[]).includes(slotId)) return false;
   const color = normalizeColor(candidate.colors.primary);
   const matches = activeGarments(garments).filter(
     (g) => g.essentialSlotId === slotId && normalizeColor(g.colors.primary) === color,

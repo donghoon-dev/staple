@@ -3,9 +3,17 @@
  * implement this interface; callers never import a vendor SDK directly.
  * Every adapter MUST validate model output with the domain Zod schemas before returning.
  */
-import type { EssentialSlotId, Season } from "@/data/essentials-matrix";
+import type { Season } from "@/data/essentials-matrix";
 import type { RecommendationReasonTag } from "@/domain/gaps";
-import type { Gender, GarmentLabel, PurchaseAnalysis, RecommendationPlan } from "@/domain/schemas";
+import type {
+  GarmentLabel,
+  Gender,
+  MatrixOverlay,
+  MatrixProposal,
+  PurchaseAnalysis,
+  RecommendationPlan,
+  SlotId,
+} from "@/domain/schemas";
 import type { Locale } from "@/i18n/locales";
 import type { ClosetSnapshot, ProfileSnapshot } from "./snapshot";
 
@@ -22,6 +30,8 @@ export interface LabelGarmentInput {
   memo?: string;
   /** Restricts which Essentials Matrix slots the model may assign. */
   gender: Gender;
+  /** Optional personal matrix overlay (hidden/promoted/custom slots). */
+  overlay?: MatrixOverlay;
   /** Language for human-readable fields (title, type, material). Default English. */
   locale?: Locale;
 }
@@ -31,6 +41,8 @@ export interface AnalyzePurchaseInput {
   memo?: string;
   profile: ProfileSnapshot;
   closet: ClosetSnapshot;
+  /** Optional personal matrix overlay. */
+  overlay?: MatrixOverlay;
   /** Language for human-readable fields (verdict reason, body advice, candidate title, etc.). Default English. */
   locale?: Locale;
 }
@@ -39,12 +51,23 @@ export interface RecommendEssentialsInput {
   profile: ProfileSnapshot;
   closet: ClosetSnapshot;
   season: Season;
+  /** Optional personal matrix overlay. */
+  overlay?: MatrixOverlay;
   /** Deterministically ranked missing slots (top 3–5) to generate tailored specs for. */
   candidates: {
-    slotId: EssentialSlotId;
+    slotId: SlotId;
     reasons: RecommendationReasonTag[];
     compatibleOwnedCount: number;
   }[];
+  locale?: Locale;
+}
+
+export interface ProposeMatrixInput {
+  profile: ProfileSnapshot;
+  closet: ClosetSnapshot;
+  overlay?: MatrixOverlay;
+  /** User's free-form lifestyle / wardrobe preference request. */
+  request: string;
   locale?: Locale;
 }
 
@@ -54,6 +77,7 @@ export interface WardrobeAIProvider {
   labelGarment(input: LabelGarmentInput): Promise<GarmentLabel>;
   analyzePurchase(input: AnalyzePurchaseInput): Promise<PurchaseAnalysis>;
   recommendEssentials(input: RecommendEssentialsInput): Promise<RecommendationPlan>;
+  proposeMatrixOverlay(input: ProposeMatrixInput): Promise<MatrixProposal>;
 }
 
 export type AIErrorCode = "config" | "upstream" | "invalid_output" | "invalid_input";

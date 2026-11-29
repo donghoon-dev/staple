@@ -6,7 +6,7 @@ import { GarmentMetaFields } from "@/components/garment-meta-fields";
 import { ImageCropperModal } from "@/components/image-cropper";
 import { LabelReview } from "@/components/label-review";
 import { showToast } from "@/components/toast";
-import { GarmentLabelSchema, type GarmentLabel, type Gender } from "@/domain/schemas";
+import { GarmentLabelSchema, type GarmentLabel, type Gender, type MatrixOverlay } from "@/domain/schemas";
 import type { Dict } from "@/i18n";
 import { useT } from "@/i18n/client";
 import {
@@ -25,6 +25,7 @@ export function ReviewDraft(props: {
   error: string | null;
   memo: string;
   gender: Gender;
+  overlay?: MatrixOverlay;
   imageUrl: string | null;
 }) {
   const t = useT();
@@ -92,7 +93,13 @@ export function ReviewDraft(props: {
       )}
 
       {label && props.status === "ready" && (
-        <LabelReview label={label} gender={props.gender} provider={props.provider ?? "ai"} onChange={setLabel} />
+        <LabelReview
+          label={label}
+          gender={props.gender}
+          overlay={props.overlay}
+          provider={props.provider ?? "ai"}
+          onChange={setLabel}
+        />
       )}
 
       <GarmentMetaFields

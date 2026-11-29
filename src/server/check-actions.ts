@@ -59,6 +59,7 @@ export async function analyzePurchaseAction(formData: FormData): Promise<Analyze
       memo: memo || undefined,
       profile: toProfileSnapshot(profile),
       closet: toClosetSnapshot(garments),
+      overlay: profile.matrixOverlay,
       locale,
     });
   } catch (err) {

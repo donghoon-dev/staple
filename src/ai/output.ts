@@ -3,16 +3,22 @@
  * domain schemas are the single gate between an LLM and the rest of the app.
  */
 import { z } from "zod";
-import { getSlot, getSlotsFor, type EssentialSlotId } from "@/data/essentials-matrix";
+import { getSlotsFor, type EssentialSlotId } from "@/data/essentials-matrix";
+import { normalizeMatrixOverlay, resolveEffectiveMatrix } from "@/domain/matrix";
 import {
   GarmentLabelSchema,
+  MatrixProposalSchema,
   PurchaseAnalysisSchema,
   RecommendationItemSchema,
   RecommendationPlanSchema,
-  type Gender,
+  StandardSlotIdSchema,
   type GarmentLabel,
+  type Gender,
+  type MatrixOverlay,
+  type MatrixProposal,
   type PurchaseAnalysis,
   type RecommendationPlan,
+  type SlotId,
 } from "@/domain/schemas";
 import { AIError } from "./provider";
 
@@ -39,17 +45,27 @@ export function parseModelJson<S extends z.ZodType>(text: string, schema: S): z.
   return result.data;
 }
 
-/** Drop a slot ID that belongs to the other gender's matrix (models occasionally cross over). */
-export function normalizeLabel(label: GarmentLabel, gender: Gender): GarmentLabel {
+/** Drop a slot ID that does not belong to the user's effective matrix (wrong gender, hidden, or unknown custom ID). */
+export function normalizeLabel(
+  label: GarmentLabel,
+  gender: Gender,
+  overlay?: MatrixOverlay,
+): GarmentLabel {
   const slotId = label.essentialSlotId;
-  if (slotId && getSlot(slotId).gender !== gender) {
+  if (!slotId) return label;
+  const allowed = new Set<string>(resolveEffectiveMatrix(gender, overlay).map((s) => s.id));
+  if (!allowed.has(slotId)) {
     return { ...label, essentialSlotId: null };
   }
   return label;
 }
 
-export function parseGarmentLabel(text: string, gender: Gender): GarmentLabel {
-  return normalizeLabel(parseModelJson(text, GarmentLabelSchema), gender);
+export function parseGarmentLabel(
+  text: string,
+  gender: Gender,
+  overlay?: MatrixOverlay,
+): GarmentLabel {
+  return normalizeLabel(parseModelJson(text, GarmentLabelSchema), gender, overlay);
 }
 
 /** Validate a purchase analysis and drop references to garments not in the closet. */
@@ -57,11 +73,12 @@ export function parsePurchaseAnalysis(
   text: string,
   gender: Gender,
   closetIds: ReadonlySet<string>,
+  overlay?: MatrixOverlay,
 ): PurchaseAnalysis {
   const a = parseModelJson(text, PurchaseAnalysisSchema);
   return {
     ...a,
-    candidate: normalizeLabel(a.candidate, gender),
+    candidate: normalizeLabel(a.candidate, gender, overlay),
     overlaps: a.overlaps.filter((o) => closetIds.has(o.garmentId)),
     outfitPairings: a.outfitPairings
       .map((p) => ({ ...p, garmentIds: p.garmentIds.filter((id) => closetIds.has(id)) }))
@@ -69,10 +86,15 @@ export function parsePurchaseAnalysis(
   };
 }
 
-/** Label schema whose slot enum is restricted to one gender's matrix (tighter constrained decoding). */
-function labelSchemaFor(gender: Gender) {
-  const ids = getSlotsFor(gender).map((s) => s.id) as [EssentialSlotId, ...EssentialSlotId[]];
-  return GarmentLabelSchema.extend({ essentialSlotId: z.enum(ids).nullable() });
+/** Label schema whose slot enum is restricted to the user's effective matrix (tighter constrained decoding). */
+function labelSchemaFor(gender: Gender, overlay?: MatrixOverlay) {
+  const ids = resolveEffectiveMatrix(gender, overlay).map((s) => s.id);
+  if (ids.length === 0) {
+    return GarmentLabelSchema.extend({ essentialSlotId: z.null() });
+  }
+  return GarmentLabelSchema.extend({
+    essentialSlotId: z.enum(ids as [string, ...string[]]).nullable(),
+  });
 }
 
 function toProviderJsonSchema(schema: z.ZodType): Record<string, unknown> {
@@ -82,18 +104,26 @@ function toProviderJsonSchema(schema: z.ZodType): Record<string, unknown> {
 }
 
 /** JSON Schemas handed to providers that support constrained decoding. */
-export function garmentLabelJsonSchema(gender: Gender): Record<string, unknown> {
-  return toProviderJsonSchema(labelSchemaFor(gender));
+export function garmentLabelJsonSchema(
+  gender: Gender,
+  overlay?: MatrixOverlay,
+): Record<string, unknown> {
+  return toProviderJsonSchema(labelSchemaFor(gender, overlay));
 }
 
-export function purchaseAnalysisJsonSchema(gender: Gender): Record<string, unknown> {
-  return toProviderJsonSchema(PurchaseAnalysisSchema.extend({ candidate: labelSchemaFor(gender) }));
+export function purchaseAnalysisJsonSchema(
+  gender: Gender,
+  overlay?: MatrixOverlay,
+): Record<string, unknown> {
+  return toProviderJsonSchema(
+    PurchaseAnalysisSchema.extend({ candidate: labelSchemaFor(gender, overlay) }),
+  );
 }
 
 /** Validate a recommendation plan, keeping only requested slots (deduped) and real closet garment IDs. */
 export function parseRecommendationPlan(
   text: string,
-  allowedSlotIds: readonly EssentialSlotId[],
+  allowedSlotIds: readonly SlotId[],
   closetIds: ReadonlySet<string>,
 ): RecommendationPlan {
   const plan = parseModelJson(text, RecommendationPlanSchema);
@@ -117,14 +147,93 @@ export function parseRecommendationPlan(
 }
 
 export function recommendationPlanJsonSchema(
-  candidateSlotIds: readonly [EssentialSlotId, ...EssentialSlotId[]],
+  candidateSlotIds: readonly [SlotId, ...SlotId[]],
 ): Record<string, unknown> {
   const itemSchema = RecommendationItemSchema.extend({
-    slotId: z.enum(candidateSlotIds),
+    slotId: z.enum(candidateSlotIds as unknown as [string, ...string[]]),
   });
   return toProviderJsonSchema(
     RecommendationPlanSchema.extend({
       items: z.array(itemSchema).min(1).max(candidateSlotIds.length),
+    }),
+  );
+}
+
+function matrixProposalEligibleIds(gender: Gender, overlay?: MatrixOverlay) {
+  const norm = normalizeMatrixOverlay(overlay);
+  const hiddenSet = new Set<string>(norm.hide);
+  const promotedSet = new Set<string>(norm.promote);
+  const standard = getSlotsFor(gender);
+  const hideable = standard.filter((s) => !hiddenSet.has(s.id)).map((s) => s.id);
+  const promotable = standard
+    .filter((s) => s.tier === 2 && !hiddenSet.has(s.id) && !promotedSet.has(s.id))
+    .map((s) => s.id);
+  return { hideable, promotable };
+}
+
+/** Validate and sanitize an AI matrix customization proposal against the user's current overlay state. */
+export function parseMatrixProposal(
+  text: string,
+  gender: Gender,
+  overlay?: MatrixOverlay,
+): MatrixProposal {
+  const raw = parseModelJson(text, MatrixProposalSchema);
+  const { hideable, promotable } = matrixProposalEligibleIds(gender, overlay);
+  const hideAllowed = new Set<EssentialSlotId>(hideable);
+  const promoteAllowed = new Set<EssentialSlotId>(promotable);
+
+  const hideSeen = new Set<string>();
+  const hide = [];
+  for (const h of raw.hide) {
+    if (!hideAllowed.has(h.slotId) || hideSeen.has(h.slotId)) continue;
+    hideSeen.add(h.slotId);
+    hide.push(h);
+  }
+
+  const promoteSeen = new Set<string>();
+  const promote = [];
+  for (const p of raw.promote) {
+    if (!promoteAllowed.has(p.slotId) || hideSeen.has(p.slotId) || promoteSeen.has(p.slotId)) {
+      continue;
+    }
+    promoteSeen.add(p.slotId);
+    promote.push(p);
+  }
+
+  const customSeen = new Set<string>();
+  const addCustom = [];
+  for (const c of raw.addCustom) {
+    const key = c.item.trim().toLowerCase();
+    if (!key || customSeen.has(key)) continue;
+    customSeen.add(key);
+    addCustom.push(c);
+  }
+
+  return { summary: raw.summary, hide, promote, addCustom };
+}
+
+export function matrixProposalJsonSchema(
+  gender: Gender,
+  overlay?: MatrixOverlay,
+): Record<string, unknown> {
+  const { hideable, promotable } = matrixProposalEligibleIds(gender, overlay);
+  const hideSlotSchema =
+    hideable.length > 0
+      ? z.enum(hideable as [EssentialSlotId, ...EssentialSlotId[]])
+      : StandardSlotIdSchema;
+  const promoteSlotSchema =
+    promotable.length > 0
+      ? z.enum(promotable as [EssentialSlotId, ...EssentialSlotId[]])
+      : StandardSlotIdSchema;
+
+  return toProviderJsonSchema(
+    MatrixProposalSchema.extend({
+      hide: z
+        .array(z.object({ slotId: hideSlotSchema, reason: z.string().min(1).max(200) }))
+        .max(hideable.length > 0 ? 8 : 0),
+      promote: z
+        .array(z.object({ slotId: promoteSlotSchema, reason: z.string().min(1).max(200) }))
+        .max(promotable.length > 0 ? 6 : 0),
     }),
   );
 }

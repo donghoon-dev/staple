@@ -1,18 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { SEASONS, getSlotsFor } from "@/data/essentials-matrix";
+import { SEASONS } from "@/data/essentials-matrix";
+import { effectiveSlotText, findEffectiveSlot, resolveEffectiveMatrix } from "@/domain/matrix";
 import {
   CategoryMajorSchema,
   ColorToneSchema,
   FitSchema,
   GarmentRoleSchema,
   WeightLevelSchema,
-  type Gender,
   type GarmentLabel,
+  type Gender,
+  type MatrixOverlay,
 } from "@/domain/schemas";
 import { Segmented } from "@/components/segmented";
-import { slotText } from "@/data/essentials-matrix.ko";
 import { useLocale, useT } from "@/i18n/client";
 
 const LOW_CONFIDENCE = 0.6;
@@ -24,12 +25,14 @@ const inputCls =
 export function LabelReview({
   label,
   gender,
+  overlay,
   provider,
   heading,
   onChange,
 }: {
   label: GarmentLabel;
   gender: Gender;
+  overlay?: MatrixOverlay;
   provider?: string;
   heading?: string;
   onChange: (next: GarmentLabel) => void;
@@ -41,7 +44,16 @@ export function LabelReview({
   const [secondaryText, setSecondaryText] = useState(() => label.colors.secondary.join(", "));
   const set = <K extends keyof GarmentLabel>(key: K, value: GarmentLabel[K]) =>
     onChange({ ...label, [key]: value });
-  const slots = getSlotsFor(gender);
+  const activeSlots = resolveEffectiveMatrix(gender, overlay);
+  const currentHiddenOrExtra =
+    label.essentialSlotId && !activeSlots.some((s) => s.id === label.essentialSlotId)
+      ? findEffectiveSlot(label.essentialSlotId, gender, overlay)
+      : null;
+  const slots = currentHiddenOrExtra ? [...activeSlots, currentHiddenOrExtra] : activeSlots;
+  const unknownSlotId =
+    label.essentialSlotId && !slots.some((s) => s.id === label.essentialSlotId)
+      ? label.essentialSlotId
+      : null;
   const lowConfidence = label.confidence !== undefined && label.confidence < LOW_CONFIDENCE;
 
   return (
@@ -95,9 +107,10 @@ export function LabelReview({
           <option value="">{L.slotNone}</option>
           {slots.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.id} · {slotText(s, locale).item}
+              {s.id} · {effectiveSlotText(s, locale).item}
             </option>
           ))}
+          {unknownSlotId && <option value={unknownSlotId}>{unknownSlotId}</option>}
         </select>
       </Field>
 

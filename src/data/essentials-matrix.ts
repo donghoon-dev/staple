@@ -11,12 +11,14 @@
 export type Gender = "male" | "female";
 export type Season = "spring" | "summer" | "fall" | "winter";
 export type SlotTier = 1 | 2;
-export type SlotCategory =
-  | "outerwear"
-  | "tops"
-  | "bottoms"
-  | "skirts_dresses"
-  | "footwear";
+export const SLOT_CATEGORIES = [
+  "outerwear",
+  "tops",
+  "bottoms",
+  "skirts_dresses",
+  "footwear",
+] as const;
+export type SlotCategory = (typeof SLOT_CATEGORIES)[number];
 
 export const SEASONS = ["spring", "summer", "fall", "winter"] as const satisfies readonly Season[];
 const ALL: Season[] = ["spring", "summer", "fall", "winter"];

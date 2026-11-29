@@ -2,18 +2,24 @@
  * Prompt builders shared by every adapter. Philosophy (AGENTS.md §2): essentials first,
  * prevent duplicates, match fabric/silhouette to the body, trends only if they blend in.
  */
-import { getSlot, getSlotsFor, type EssentialSlotId, type Season } from "@/data/essentials-matrix";
+import type { Season } from "@/data/essentials-matrix";
 import type { RecommendationReasonTag } from "@/domain/gaps";
-import type { Gender } from "@/domain/schemas";
+import {
+  findEffectiveSlot,
+  resolveAllMatrixSlots,
+  resolveEffectiveMatrix,
+} from "@/domain/matrix";
+import type { Gender, MatrixOverlay, SlotId } from "@/domain/schemas";
 import type { Locale } from "@/i18n/locales";
 import type { ClosetSnapshot, ProfileSnapshot } from "./snapshot";
 
-/** One line per slot: `ID | tier | category | item | colors | fabric`. */
-export function matrixDigest(gender: Gender): string {
-  return getSlotsFor(gender)
+/** One line per active slot: `ID | tier | category | item | colors | fabric`. */
+export function matrixDigest(gender: Gender, overlay?: MatrixOverlay): string {
+  return resolveEffectiveMatrix(gender, overlay)
     .map((s) => {
       const colors = [...s.colors, ...s.altColors.map((c) => `(${c})`)].join("/");
-      return `${s.id} | T${s.tier} | ${s.category} | ${s.item} | ${colors} | ${s.fabric}`;
+      const tag = s.isCustom ? " [custom]" : s.promoted ? " [promoted]" : "";
+      return `${s.id} | T${s.tier}${tag} | ${s.category} | ${s.item} | ${colors} | ${s.fabric}`;
     })
     .join("\n");
 }
@@ -43,18 +49,25 @@ function recommendationLanguageRule(locale: Locale): string {
 Language: write "summary", and for each item write "headline", "whyNow", "fitSpec", "fabricSpec", "colorSpec", "checkHint", and every outfit pairing "description" in natural, practical Korean (concise and specific, like a personal wardrobe director). Keep slotId and garment UUIDs unchanged.`;
 }
 
+function matrixProposalLanguageRule(locale: Locale): string {
+  if (locale !== "ko") return "";
+  return `
+Language: write "summary", every "reason", and for each addCustom slot write "item", "fabric", and "tip" in natural, concise Korean. Keep all slotId values, categories, seasons, and addCustom "colors" in lowercase English.`;
+}
+
 export function labelGarmentPrompt(
   gender: Gender,
   memo?: string,
   locale: Locale = "en",
+  overlay?: MatrixOverlay,
 ): { system: string; user: string } {
   const system = `${SYSTEM_CORE}
 
 Task: label ONE garment from a photo as structured JSON.
-essentialSlotId: the ID from the ${gender === "male" ? "Men's" : "Women's"} Essentials Matrix below whose item AND category clearly match this garment (color may differ). If none match, use null. Never invent IDs.
+essentialSlotId: the ID from the owner's Essentials Matrix below whose item AND category clearly match this garment (color may differ). If none match, use null. Never invent IDs.
 
 Essentials Matrix (${gender}):
-${matrixDigest(gender)}${labelLanguageRule(locale)}`;
+${matrixDigest(gender, overlay)}${labelLanguageRule(locale)}`;
 
   const note = memo?.trim();
   const user = note
@@ -67,12 +80,13 @@ export function analyzePurchasePrompt(input: {
   profile: ProfileSnapshot;
   closet: ClosetSnapshot;
   memo?: string;
+  overlay?: MatrixOverlay;
   locale?: Locale;
 }): { system: string; user: string } {
-  const { profile, closet, locale = "en" } = input;
+  const { profile, closet, overlay, locale = "en" } = input;
   const system = `${SYSTEM_CORE}
 
-Task: decide "Buy or Pass" for a candidate garment in the photo, judged against the owner's existing closet and body profile. Priorities, in order:
+Task: decide "Buy or Pass" for a candidate garment in the photo, judged against the owner's existing closet, personal essentials matrix, and body profile. Priorities, in order:
 1. Does it fill a missing timeless essential (matrix below)?
 2. Is it a duplicate or low-versatility purchase? (Same slot + same color family as an owned item = duplicate, except plain base tees ${profile.gender === "male" ? "M-TOP-01" : "W-TOP-01"}.)
 3. Do fabric weight, drape and silhouette suit the owner's height, weight, body traits, lifestyle, and avoid notes?
@@ -81,7 +95,7 @@ verdict: strong_buy | conditional_buy (state the condition in verdictReason) | p
 overlaps / outfitPairings must reference garment "id" values from the closet JSON only (empty arrays if the closet is empty). Suggest 2-3 concrete outfit pairings when compatible closet items exist (at most 3).
 
 Essentials Matrix (${profile.gender}):
-${matrixDigest(profile.gender)}
+${matrixDigest(profile.gender, overlay)}
 
 Owner profile JSON:
 ${JSON.stringify(profile)}
@@ -100,19 +114,22 @@ export function recommendEssentialsPrompt(input: {
   profile: ProfileSnapshot;
   closet: ClosetSnapshot;
   season: Season;
+  overlay?: MatrixOverlay;
   candidates: {
-    slotId: EssentialSlotId;
+    slotId: SlotId;
     reasons: RecommendationReasonTag[];
     compatibleOwnedCount: number;
   }[];
   locale?: Locale;
 }): { system: string; user: string } {
-  const { profile, closet, season, candidates, locale = "en" } = input;
+  const { profile, closet, season, overlay, candidates, locale = "en" } = input;
   const candidateLines = candidates
     .map((c, idx) => {
-      const slot = getSlot(c.slotId);
+      const slot = findEffectiveSlot(c.slotId, profile.gender, overlay);
+      if (!slot) return `${idx + 1}. ${c.slotId} | signals: ${c.reasons.join(", ")}`;
       const colors = [...slot.colors, ...slot.altColors.map((x) => `(${x})`)].join("/");
-      return `${idx + 1}. ${slot.id} | T${slot.tier} | ${slot.category} | ${slot.item} | colors: ${colors} | fabric: ${slot.fabric} | seasons: ${slot.seasonLabel} | signals: ${c.reasons.join(", ")} (compatible owned: ${c.compatibleOwnedCount})`;
+      const customNote = slot.isCustom ? " [personal custom slot]" : slot.promoted ? " [promoted to T1]" : "";
+      return `${idx + 1}. ${slot.id} | T${slot.tier}${customNote} | ${slot.category} | ${slot.item} | colors: ${colors} | fabric: ${slot.fabric} | seasons: ${slot.seasonLabel} | signals: ${c.reasons.join(", ")} (compatible owned: ${c.compatibleOwnedCount})`;
     })
     .join("\n");
 
@@ -136,5 +153,52 @@ Closet JSON (${closet.length} active items):
 ${JSON.stringify(closet)}${recommendationLanguageRule(locale)}`;
 
   const user = `Generate tailored specs and closet pairings for these ${candidates.length} prioritized missing essentials for ${season}.`;
+  return { system, user };
+}
+
+export function proposeMatrixOverlayPrompt(input: {
+  profile: ProfileSnapshot;
+  closet: ClosetSnapshot;
+  overlay?: MatrixOverlay;
+  request: string;
+  locale?: Locale;
+}): { system: string; user: string } {
+  const { profile, closet, overlay, request, locale = "en" } = input;
+  const allSlots = resolveAllMatrixSlots(profile.gender, overlay);
+  const standardLines = allSlots
+    .filter((s) => !s.isCustom)
+    .map((s) => {
+      const state = s.hidden ? "HIDDEN" : s.promoted ? "PROMOTED->T1" : `T${s.tier}`;
+      return `${s.id} | ${state} | ${s.category} | ${s.item} | ${s.seasonLabel}`;
+    })
+    .join("\n");
+  const customLines = allSlots
+    .filter((s) => s.isCustom)
+    .map((s) => `${s.id} | T${s.tier} | ${s.category} | ${s.item} | ${s.colors.join("/")} | ${s.fabric}`)
+    .join("\n");
+
+  const system = `${SYSTEM_CORE}
+
+Task: help the owner customize their personal Essentials Matrix by proposing a conservative, structured diff overlay (hide, promote, addCustom) based on their request, body profile, lifestyle, and current closet.
+Rules:
+1. Keep fundamentals intact ("master fundamentals before individuality"): only propose changes that clearly serve the owner's lifestyle and request. Returning empty arrays for untouched sections is encouraged.
+2. "hide": ONLY standard slot IDs currently NOT marked HIDDEN that genuinely do not fit the owner's life/request.
+3. "promote": ONLY standard slot IDs currently marked T2 (not HIDDEN and not already PROMOTED->T1) that deserve Tier 1 priority for the owner.
+4. "addCustom": ONLY genuinely missing personal staples not already covered by an existing standard or custom slot (at most 3–5). Use lowercase English color names in "colors".
+5. Never invent standard slot IDs. Keep every reason specific and concise (one sentence).
+
+Standard Essentials Matrix (${profile.gender}):
+${standardLines}
+
+Existing Personal Custom Slots:
+${customLines || "(none)"}
+
+Owner profile JSON:
+${JSON.stringify(profile)}
+
+Closet JSON (${closet.length} active items):
+${JSON.stringify(closet)}${matrixProposalLanguageRule(locale)}`;
+
+  const user = `Owner's customization request: "${request.trim()}"`;
   return { system, user };
 }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
 import { ProfileRequired } from "@/components/profile-required";
-import { isEssentialSlotId } from "@/data/essentials-matrix";
+import { findEffectiveSlot } from "@/domain/matrix";
 import { getT } from "@/i18n/server";
 import { getProfile, listGarments, listPurchaseChecks, signImageUrls } from "@/server/data";
 import { BuyOrPass } from "./buy-or-pass";
@@ -51,12 +51,17 @@ async function CheckSection({ searchParams }: { searchParams: PageProps<"/[lang]
   }
 
   const rawNote = typeof sp.note === "string" ? sp.note.trim().slice(0, 500) : "";
-  const rawSlot = typeof sp.slot === "string" && isEssentialSlotId(sp.slot) ? sp.slot : null;
+  const matchedSlot =
+    typeof sp.slot === "string"
+      ? findEffectiveSlot(sp.slot, profile.gender, profile.matrixOverlay)
+      : null;
+  const rawSlot = matchedSlot?.id ?? null;
 
   return (
     <BuyOrPass
       key={`${rawSlot ?? ""}:${rawNote}`}
       gender={profile.gender}
+      overlay={profile.matrixOverlay}
       closetCount={garments.length}
       closetIndex={closetIndex}
       ownedSlotCounts={ownedSlotCounts}

@@ -18,7 +18,7 @@ async function kickQueue() {
   const profile = await getProfile();
   if (!profile) return;
   const [supabase, locale] = await Promise.all([createClient(), getActionLocale()]);
-  after(() => processLabelQueue(supabase, profile.gender, locale));
+  after(() => processLabelQueue(supabase, profile.gender, locale, profile.matrixOverlay));
 }
 
 // ───────────── Upload ─────────────

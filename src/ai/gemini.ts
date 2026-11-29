@@ -4,22 +4,29 @@ import "server-only";
  * Uses constrained JSON decoding (`responseJsonSchema`) and still re-validates every
  * response with the domain Zod schemas via `./output`.
  */
-import type { EssentialSlotId } from "@/data/essentials-matrix";
-import type { Gender } from "@/domain/schemas";
+import type { Gender, SlotId } from "@/domain/schemas";
 import {
   garmentLabelJsonSchema,
+  matrixProposalJsonSchema,
   parseGarmentLabel,
+  parseMatrixProposal,
   parsePurchaseAnalysis,
   parseRecommendationPlan,
   purchaseAnalysisJsonSchema,
   recommendationPlanJsonSchema,
 } from "./output";
-import { analyzePurchasePrompt, labelGarmentPrompt, recommendEssentialsPrompt } from "./prompts";
+import {
+  analyzePurchasePrompt,
+  labelGarmentPrompt,
+  proposeMatrixOverlayPrompt,
+  recommendEssentialsPrompt,
+} from "./prompts";
 import {
   AIError,
   type AIImage,
   type AnalyzePurchaseInput,
   type LabelGarmentInput,
+  type ProposeMatrixInput,
   type RecommendEssentialsInput,
   type WardrobeAIProvider,
 } from "./provider";
@@ -55,27 +62,58 @@ export class GeminiProvider implements WardrobeAIProvider {
     return `gemini:${this.lastModel ?? this.models[0]}`;
   }
 
-  async labelGarment({ image, memo, gender, locale }: LabelGarmentInput) {
-    const { system, user } = labelGarmentPrompt(gender, memo, locale);
-    const text = await this.generate(system, user, image, garmentLabelJsonSchema(gender));
-    return parseGarmentLabel(text, gender);
+  async labelGarment({ image, memo, gender, overlay, locale }: LabelGarmentInput) {
+    const { system, user } = labelGarmentPrompt(gender, memo, locale, overlay);
+    const text = await this.generate(system, user, image, garmentLabelJsonSchema(gender, overlay));
+    return parseGarmentLabel(text, gender, overlay);
   }
 
-  async analyzePurchase({ image, memo, profile, closet, locale }: AnalyzePurchaseInput) {
+  async analyzePurchase({ image, memo, profile, closet, overlay, locale }: AnalyzePurchaseInput) {
     const gender: Gender = profile.gender;
-    const { system, user } = analyzePurchasePrompt({ profile, closet, memo, locale });
-    const text = await this.generate(system, user, image, purchaseAnalysisJsonSchema(gender));
-    return parsePurchaseAnalysis(text, gender, new Set(closet.map((g) => g.id)));
+    const { system, user } = analyzePurchasePrompt({ profile, closet, memo, overlay, locale });
+    const text = await this.generate(system, user, image, purchaseAnalysisJsonSchema(gender, overlay));
+    return parsePurchaseAnalysis(text, gender, new Set(closet.map((g) => g.id)), overlay);
   }
 
-  async recommendEssentials({ profile, closet, season, candidates, locale }: RecommendEssentialsInput) {
+  async recommendEssentials({
+    profile,
+    closet,
+    season,
+    overlay,
+    candidates,
+    locale,
+  }: RecommendEssentialsInput) {
     if (candidates.length === 0) {
       throw new AIError("invalid_input", "No missing essential slots to recommend");
     }
-    const slotIds = candidates.map((c) => c.slotId) as [EssentialSlotId, ...EssentialSlotId[]];
-    const { system, user } = recommendEssentialsPrompt({ profile, closet, season, candidates, locale });
+    const slotIds = candidates.map((c) => c.slotId) as [SlotId, ...SlotId[]];
+    const { system, user } = recommendEssentialsPrompt({
+      profile,
+      closet,
+      season,
+      overlay,
+      candidates,
+      locale,
+    });
     const text = await this.generate(system, user, undefined, recommendationPlanJsonSchema(slotIds));
     return parseRecommendationPlan(text, slotIds, new Set(closet.map((g) => g.id)));
+  }
+
+  async proposeMatrixOverlay({ profile, closet, overlay, request, locale }: ProposeMatrixInput) {
+    const trimmed = request.trim();
+    if (!trimmed) {
+      throw new AIError("invalid_input", "Customization request cannot be empty");
+    }
+    const gender: Gender = profile.gender;
+    const { system, user } = proposeMatrixOverlayPrompt({
+      profile,
+      closet,
+      overlay,
+      request: trimmed,
+      locale,
+    });
+    const text = await this.generate(system, user, undefined, matrixProposalJsonSchema(gender, overlay));
+    return parseMatrixProposal(text, gender, overlay);
   }
 
   private async generate(

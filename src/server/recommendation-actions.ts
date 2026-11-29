@@ -41,6 +41,7 @@ export async function generateRecommendationsAction(
     lifestyle: profile.lifestyle,
     garments,
     season,
+    overlay: profile.matrixOverlay,
     limit: 4,
   });
 
@@ -54,6 +55,7 @@ export async function generateRecommendationsAction(
       profile: toProfileSnapshot(profile),
       closet: toClosetSnapshot(garments),
       season,
+      overlay: profile.matrixOverlay,
       candidates: ranked.map((c) => ({
         slotId: c.slot.id,
         reasons: c.reasons,

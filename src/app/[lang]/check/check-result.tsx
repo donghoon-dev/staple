@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Segmented } from "@/components/segmented";
-import { getSlotsFor } from "@/data/essentials-matrix";
-import { colorName, slotText } from "@/data/essentials-matrix.ko";
-import type { FinalAction, Gender, PurchaseCheck, PurchaseVerdict } from "@/domain/schemas";
+import { colorName } from "@/data/essentials-matrix.ko";
+import { effectiveSlotText, findEffectiveSlot } from "@/domain/matrix";
+import type { FinalAction, Gender, MatrixOverlay, PurchaseCheck, PurchaseVerdict } from "@/domain/schemas";
 import { useLocale, useT } from "@/i18n/client";
 import { deleteCheckAction, saveCheckToClosetAction, setCheckActionAction } from "@/server/check-actions";
 
@@ -36,6 +36,7 @@ export const VERDICT_BADGE_STYLES: Record<PurchaseVerdict, string> = {
 export function CheckResultView({
   item,
   gender,
+  overlay,
   closetIndex,
   ownedSlotCounts,
   onBack,
@@ -44,6 +45,7 @@ export function CheckResultView({
 }: {
   item: CheckWithUrl;
   gender: Gender;
+  overlay?: MatrixOverlay;
   closetIndex: Record<string, ClosetThumb>;
   ownedSlotCounts: Record<string, number>;
   onBack: () => void;
@@ -65,8 +67,8 @@ export function CheckResultView({
   const [deleting, startDeleteTransition] = useTransition();
 
   const slot = candidate.essentialSlotId
-    ? getSlotsFor(gender).find((s) => s.id === candidate.essentialSlotId)
-    : undefined;
+    ? findEffectiveSlot(candidate.essentialSlotId, gender, overlay)
+    : null;
   const ownedInSlot = candidate.essentialSlotId ? (ownedSlotCounts[candidate.essentialSlotId] ?? 0) : 0;
 
   function handleDecision(next: FinalAction) {
@@ -174,7 +176,7 @@ export function CheckResultView({
             </p>
             {slot && (
               <p className="text-xs text-muted">
-                {slot.id} · {slotText(slot, locale).item}
+                {slot.id} · {effectiveSlotText(slot, locale).item}
               </p>
             )}
           </div>

@@ -2,9 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { PhotoCapture } from "@/components/photo-capture";
-import { getSlot, type EssentialSlotId } from "@/data/essentials-matrix";
-import { slotText } from "@/data/essentials-matrix.ko";
-import type { FinalAction, Gender } from "@/domain/schemas";
+import { effectiveSlotText, findEffectiveSlot } from "@/domain/matrix";
+import type { FinalAction, Gender, MatrixOverlay, SlotId } from "@/domain/schemas";
 import { useLocale, useT } from "@/i18n/client";
 import { downscaleForAI } from "@/lib/downscale-image";
 import { analyzePurchaseAction } from "@/server/check-actions";
@@ -23,6 +22,7 @@ const VERDICT_PREVIEW_STYLES = [
 
 export function BuyOrPass({
   gender,
+  overlay,
   closetCount,
   closetIndex,
   ownedSlotCounts,
@@ -31,12 +31,13 @@ export function BuyOrPass({
   initialSlotId,
 }: {
   gender: Gender;
+  overlay?: MatrixOverlay;
   closetCount: number;
   closetIndex: Record<string, ClosetThumb>;
   ownedSlotCounts: Record<string, number>;
   initialChecks: CheckWithUrl[];
   initialNote?: string;
-  initialSlotId?: EssentialSlotId | null;
+  initialSlotId?: SlotId | null;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -45,14 +46,14 @@ export function BuyOrPass({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [memo, setMemo] = useState(initialNote ?? "");
-  const [prefillSlotId, setPrefillSlotId] = useState<EssentialSlotId | null>(
+  const [prefillSlotId, setPrefillSlotId] = useState<SlotId | null>(
     initialNote ? (initialSlotId ?? null) : null,
   );
   const [captureKey, setCaptureKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [analyzing, startTransition] = useTransition();
 
-  const prefillSlot = prefillSlotId ? getSlot(prefillSlotId) : null;
+  const prefillSlot = prefillSlotId ? findEffectiveSlot(prefillSlotId, gender, overlay) : null;
 
   const selected = selectedId ? (checks.find((c) => c.check.id === selectedId) ?? null) : null;
 
@@ -109,6 +110,7 @@ export function BuyOrPass({
         key={selected.check.id}
         item={selected}
         gender={gender}
+        overlay={overlay}
         closetIndex={closetIndex}
         ownedSlotCounts={ownedSlotCounts}
         onBack={() => setSelectedId(null)}
@@ -125,7 +127,7 @@ export function BuyOrPass({
           <div className="min-w-0">
             <p className="text-[11px] font-medium text-muted">{C.prefillLabel}</p>
             <p className="mt-0.5 truncate text-sm font-medium">
-              {slotText(prefillSlot, locale).item} · <span className="font-mono text-xs text-muted">{prefillSlot.id}</span>
+              {effectiveSlotText(prefillSlot, locale).item} · <span className="font-mono text-xs text-muted">{prefillSlot.id}</span>
             </p>
           </div>
           <button

@@ -54,6 +54,31 @@ describe("buildGapReport", () => {
     expect(report.tier1Filled).toBe(0);
     expect(report.tier2Total).toBe(9);
   });
+
+  it("applies personal matrix overlay (hide, promote, custom slots)", () => {
+    const overlay = {
+      hide: ["M-OUT-01" as const],
+      promote: ["M-OUT-05" as const],
+      custom: [
+        {
+          id: "U-k3m9p2",
+          tier: 1 as const,
+          category: "outerwear" as const,
+          item: "Zip Hoodie",
+          colors: ["charcoal"],
+          fabric: "French terry",
+          seasons: ["winter" as const],
+          tip: "",
+        },
+      ],
+    };
+    const report = buildGapReport("male", [g("U-k3m9p2", "charcoal")], "winter", overlay);
+    expect(report.tier1Total).toBe(15);
+    expect(report.tier1Filled).toBe(1);
+    expect(report.tier2Total).toBe(7);
+    expect(report.tier1.some((s) => s.slot.id === "M-OUT-01")).toBe(false);
+    expect(report.tier1.some((s) => s.slot.id === "M-OUT-05" && s.slot.promoted)).toBe(true);
+  });
 });
 
 describe("rankRecommendationCandidates", () => {
@@ -132,11 +157,18 @@ describe("recommendationStateKey", () => {
       season: "winter",
       locale: "ko",
     });
+    const kOverlay = recommendationStateKey({
+      profile: { ...baseProfile, matrixOverlay: { hide: ["M-OUT-01"], promote: [], custom: [] } },
+      garments: [a, b],
+      season: "winter",
+      locale: "ko",
+    });
 
     expect(k1).toBe(k2);
     expect(k1).not.toBe(kSeason);
     expect(k1).not.toBe(kLocale);
     expect(k1).not.toBe(kProfile);
+    expect(k1).not.toBe(kOverlay);
   });
 });
 
@@ -171,7 +203,9 @@ describe("GarmentLabelSchema", () => {
       role: "staple",
     };
     expect(GarmentLabelSchema.safeParse({ ...base, essentialSlotId: "M-OUT-03" }).success).toBe(true);
+    expect(GarmentLabelSchema.safeParse({ ...base, essentialSlotId: "U-k3m9p2" }).success).toBe(true);
     expect(GarmentLabelSchema.safeParse({ ...base, essentialSlotId: null }).success).toBe(true);
     expect(GarmentLabelSchema.safeParse({ ...base, essentialSlotId: "M-OUT-99" }).success).toBe(false);
+    expect(GarmentLabelSchema.safeParse({ ...base, essentialSlotId: "U-01" }).success).toBe(false);
   });
 });

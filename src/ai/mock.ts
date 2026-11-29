@@ -3,18 +3,21 @@
  * It ignores the image and derives a plausible label from the memo's keywords, so the
  * review UI can be exercised end-to-end. Output still passes through the domain schemas.
  */
-import { getSlot } from "@/data/essentials-matrix";
-import { colorName, slotText } from "@/data/essentials-matrix.ko";
+import { colorName } from "@/data/essentials-matrix.ko";
+import { effectiveSlotText, findEffectiveSlot, normalizeMatrixOverlay } from "@/domain/matrix";
 import {
   GarmentLabelSchema,
+  MatrixProposalSchema,
   PurchaseAnalysisSchema,
   RecommendationPlanSchema,
   type GarmentLabel,
+  type MatrixProposal,
 } from "@/domain/schemas";
 import { normalizeLabel } from "./output";
 import type {
   AnalyzePurchaseInput,
   LabelGarmentInput,
+  ProposeMatrixInput,
   RecommendEssentialsInput,
   WardrobeAIProvider,
 } from "./provider";
@@ -53,12 +56,12 @@ function guessLabel(memo: string | undefined, gender: LabelGarmentInput["gender"
 export class MockProvider implements WardrobeAIProvider {
   readonly name = "mock";
 
-  async labelGarment({ memo, gender }: LabelGarmentInput) {
-    return normalizeLabel(GarmentLabelSchema.parse(guessLabel(memo, gender)), gender);
+  async labelGarment({ memo, gender, overlay }: LabelGarmentInput) {
+    return normalizeLabel(GarmentLabelSchema.parse(guessLabel(memo, gender)), gender, overlay);
   }
 
-  async analyzePurchase({ memo, profile, closet, locale }: AnalyzePurchaseInput) {
-    const candidate = guessLabel(memo, profile.gender);
+  async analyzePurchase({ memo, profile, closet, overlay, locale }: AnalyzePurchaseInput) {
+    const candidate = normalizeLabel(guessLabel(memo, profile.gender), profile.gender, overlay);
     const dup = closet.find(
       (g) => g.slot !== null && g.slot === candidate.essentialSlotId && g.color.startsWith(candidate.colors.primary),
     );
@@ -108,13 +111,24 @@ export class MockProvider implements WardrobeAIProvider {
     });
   }
 
-  async recommendEssentials({ profile, closet, season, candidates, locale = "en" }: RecommendEssentialsInput) {
+  async recommendEssentials({
+    profile,
+    closet,
+    season,
+    overlay,
+    candidates,
+    locale = "en",
+  }: RecommendEssentialsInput) {
     const ko = locale === "ko";
     const items = candidates.map((c) => {
-      const slot = getSlot(c.slotId);
-      const text = slotText(slot, locale);
-      const primaryColors = slot.colors.map((col) => colorName(col, locale)).join(" / ");
-      const companions = closet.filter((g) => !g.cat.startsWith(`${slot.category}/`)).slice(0, 2);
+      const slot = findEffectiveSlot(c.slotId, profile.gender, overlay);
+      const text = slot
+        ? effectiveSlotText(slot, locale)
+        : { item: c.slotId, fabric: "Cotton / Wool blend", tip: "" };
+      const primaryColors = (slot?.colors ?? ["navy"]).map((col) => colorName(col, locale)).join(" / ");
+      const companions = slot
+        ? closet.filter((g) => !g.cat.startsWith(`${slot.category}/`)).slice(0, 2)
+        : [];
 
       const outfitPairings =
         companions.length > 0
@@ -129,11 +143,11 @@ export class MockProvider implements WardrobeAIProvider {
           : [];
 
       return {
-        slotId: slot.id,
+        slotId: c.slotId,
         headline: `${primaryColors} ${text.item}`.slice(0, 120),
         whyNow: ko
-          ? `${season} 시즌에 바로 활용할 수 있는 ${slot.tier}단계 핵심 기본템이에요 (목업 추천).`
-          : `Priority Tier ${slot.tier} essential ready for ${season} wear (mock recommendation).`,
+          ? `${season} 시즌에 바로 활용할 수 있는 ${slot?.tier ?? 1}단계 핵심 기본템이에요 (목업 추천).`
+          : `Priority Tier ${slot?.tier ?? 1} essential ready for ${season} wear (mock recommendation).`,
         fitSpec: ko
           ? `${profile.heightCm}cm / ${profile.weightKg}kg 기준 깔끔한 세미릴랙스~레귤러 실루엣을 권해요.`
           : `Clean regular to semi-relaxed silhouette proportioned for ${profile.heightCm}cm / ${profile.weightKg}kg.`,
@@ -151,6 +165,89 @@ export class MockProvider implements WardrobeAIProvider {
         ? `목업 추천이에요 — GEMINI_API_KEY를 설정하면 ${profile.heightCm}cm / ${profile.weightKg}kg 체형과 보유 옷장에 맞춘 실제 스펙을 받아볼 수 있어요.`
         : `Mock recommendations — set GEMINI_API_KEY for tailored specs matched to ${profile.heightCm}cm / ${profile.weightKg}kg and your closet.`,
       items,
+    });
+  }
+
+  async proposeMatrixOverlay({
+    profile,
+    overlay,
+    request,
+    locale = "en",
+  }: ProposeMatrixInput): Promise<MatrixProposal> {
+    const ko = locale === "ko";
+    const norm = normalizeMatrixOverlay(overlay);
+    const hiddenSet = new Set<string>(norm.hide);
+    const promotedSet = new Set<string>(norm.promote);
+    const male = profile.gender === "male";
+    const text = request.toLowerCase();
+
+    const hide: MatrixProposal["hide"] = [];
+    const promote: MatrixProposal["promote"] = [];
+    const addCustom: MatrixProposal["addCustom"] = [];
+
+    const blazerId = male ? ("M-OUT-01" as const) : ("W-OUT-01" as const);
+    const cardiganId = male ? ("M-OUT-05" as const) : ("W-TOP-08" as const);
+    const dressShoesId = male ? ("M-SHO-02" as const) : ("W-SHO-02" as const);
+
+    const wantsCasual = /재택|캐주얼|편한|후드|casual|remote|home|relaxed|hoodie/.test(text);
+    const wantsFormal = /출근|정장|오피스|포멀|office|formal|business|work/.test(text);
+
+    if (wantsCasual) {
+      if (!hiddenSet.has(blazerId)) {
+        hide.push({
+          slotId: blazerId,
+          reason: ko
+            ? "편한 일상·재택 비중이 높아 블레이저 활용도가 낮아요."
+            : "Low wear frequency for a relaxed or remote routine.",
+        });
+      }
+      if (!hiddenSet.has(cardiganId) && !promotedSet.has(cardiganId)) {
+        promote.push({
+          slotId: cardiganId,
+          reason: ko
+            ? "실내·외에서 가볍게 걸치기 좋아 1단계 기본템으로 올리면 유용해요."
+            : "High-rotation indoor/outdoor comfort layer worth Tier 1 priority.",
+        });
+      }
+      addCustom.push({
+        tier: 1,
+        category: "outerwear",
+        item: ko ? "미니멀 투웨이 후드집업" : "Minimal Two-Way Zip Hoodie",
+        colors: ["charcoal", "heather grey"],
+        fabric: ko ? "헤비 프렌치 테리 코튼" : "Heavyweight loopback French terry cotton",
+        seasons: ["spring", "fall", "winter"],
+        tip: ko
+          ? "로고 없는 탄탄한 원단으로 코트·패딩 안에 레이어드하기 좋아요."
+          : "Logo-free structured terry layers cleanly under coats and puffers.",
+        reason: ko
+          ? "재택·동네 외출에서 블레이저를 대신할 실용 기본템이에요."
+          : "Practical everyday outer layer replacing a blazer in relaxed routines.",
+      });
+    } else if (wantsFormal) {
+      if (!hiddenSet.has(dressShoesId) && !promotedSet.has(dressShoesId)) {
+        promote.push({
+          slotId: dressShoesId,
+          reason: ko
+            ? "출근·포멀 착장의 완성도를 좌우하는 핵심 신발이에요."
+            : "Anchors office and formal-leaning outfits consistently.",
+        });
+      }
+    } else if (!hiddenSet.has(cardiganId) && !promotedSet.has(cardiganId)) {
+      promote.push({
+        slotId: cardiganId,
+        reason: ko
+          ? "사계절 레이어드 활용도가 높아 1단계로 올려두기 좋아요 (목업)."
+          : "Versatile layering staple worth Tier 1 priority (mock).",
+      });
+    }
+
+    return MatrixProposalSchema.parse({
+      summary: ko
+        ? "목업 조정안이에요 — GEMINI_API_KEY를 설정하면 요청 내용과 옷장에 맞춘 실제 조정안을 받아볼 수 있어요."
+        : "Mock matrix proposal — set GEMINI_API_KEY for tailored suggestions from your request and closet.",
+      hide,
+      promote,
+      addCustom,
     });
   }
 }
