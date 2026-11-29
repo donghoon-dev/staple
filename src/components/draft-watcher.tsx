@@ -48,8 +48,8 @@ export function DraftWatcher() {
         showToast({
           message:
             active > 0
-              ? `${fresh.length} labeled · ${active} still labeling`
-              : `${fresh.length === 1 ? "1 garment" : `${fresh.length} garments`} labeled`,
+              ? `${s.readyIds.length} ready to review · ${active} still labeling`
+              : `${s.readyIds.length === 1 ? "1 garment" : `${s.readyIds.length} garments`} ready to review`,
           href: `/closet/review/${fresh[0]}`,
           actionLabel: "Review",
         });

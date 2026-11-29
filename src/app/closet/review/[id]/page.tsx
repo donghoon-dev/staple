@@ -27,6 +27,7 @@ async function Review({ params }: { params: PageProps<"/closet/review/[id]">["pa
 
   return (
     <ReviewDraft
+      key={draft.id}
       id={draft.id}
       status={draft.status}
       label={draft.label}
