@@ -27,3 +27,4 @@ Once decided, record a numbered ADR under `docs/adr/` and strike/remove the item
 5. **Garment Image Processing Pipeline**:
    - *Option A (Recommended for MVP)*: Client-side resize/compression (e.g., max 1280px WebP/JPEG) stored in a private Supabase Storage bucket with signed URLs. Fast and zero extra cost.
    - *Option B*: Automatic background removal (cutout) on upload. Cleaner grid visuals, but adds latency/bundle weight or API cost.
+6. ~~Hosting~~: Vercel (Hobby). ([ADR 0007](adr/0007-vercel-hosting.md))
