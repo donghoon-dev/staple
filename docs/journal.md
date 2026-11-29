@@ -12,3 +12,4 @@
 - Deployed to Vercel (https://staple-rose.vercel.app). First deploy lacked `GEMINI_API_KEY` (not saved during import) → added as Secret env var + redeploy; production `/add` labeling verified. Moved the autonomous-commit policy from tool-local memory into workspace/project `AGENTS.md` (handoff rule).
 - Created Supabase project `staple` (Seoul) and Google OAuth client `staple-supabase`; enabled the Google provider and URL config.
 - Decided login is required, Google only (ADR 0008). Public Supabase values in `.env.local` and Vercel.
+- Shipped v0.1.0 polish: `/privacy`, in-app release notes (`/changelog`, ADR 0009 milestone SemVer + roadmap to 1.0), small-screen layout fixes.

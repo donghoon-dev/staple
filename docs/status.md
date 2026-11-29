@@ -1,6 +1,7 @@
 # Current Status & Next Steps
 
 - **Last Updated**: 2026-11-29
+- **Current Version**: **v0.1.0** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); next release 0.2.0 = sign-in + saved closet)
 - **Current Phase**: **Phase 1 In Progress** — Steps 1–3 done (PWA shell, domain types, AI layer, verified against real Gemini); deployed to Vercel; **next: real-phone check, then Step 4 (Supabase; console + Google sign-in configured)**
 
 ---
@@ -17,6 +18,10 @@
   - Mobile layout with safe-area insets + fixed bottom nav (`src/components/bottom-nav.tsx`): `/closet`, `/check`, `/add` (center +), `/gaps`, `/profile`. `/` → `/closet` via `redirects()` in `next.config.ts`.
   - `src/components/photo-capture.tsx`: "Take photo" (`capture="environment"`) + "From library" with blob preview.
   - Pages are UI placeholders except `/gaps` (live Tier 1 audit) and `/add` (AI labeling, see Step 3).
+- [x] **v0.1.0 release polish**
+  - `/privacy` (English policy covering Google account, profile, closet, Gemini processing, Supabase/Vercel storage, deletion via GitHub issue or consent-screen support email). Required for publishing the Google OAuth app.
+  - Versioning (ADR 0009): `src/data/changelog.ts` + `CHANGELOG.md` + `package.json` kept in sync by `changelog.test.ts`; `/changelog` page; Profile → About links (What's new, Privacy policy). Shared `src/components/back-link.tsx`.
+  - Mobile layout: photo area 4:3 capped at 50dvh, hidden chip scrollbar, no label wrapping, `touch-action: manipulation`; checked at 375px and 320px with no horizontal overflow.
 - [x] **Step 2 — Domain types & matrix**
   - `src/data/essentials-matrix.ts`: all 47 slots typed (`EssentialSlotId` union, `getSlotsFor`, `isEssentialSlotId`, duplicate-exempt base tees).
   - `src/domain/schemas.ts`: Zod 4 schemas for Profile, GarmentLabel (AI output), Garment, PurchaseAnalysis/PurchaseCheck. See [product/domain-schema.md](product/domain-schema.md).
