@@ -77,6 +77,8 @@ const NAV_ITEMS: NavItem[] = [
 
 export function BottomNav() {
   const pathname = usePathname();
+  // Signed-out and auth pages have no app chrome.
+  if (pathname === "/sign-in" || pathname.startsWith("/auth/")) return null;
 
   return (
     <nav
