@@ -1,8 +1,8 @@
 # Current Status & Next Steps
 
 - **Last Updated**: 2026-11-30
-- **Current Version**: **v0.7.0** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); implemented locally, awaiting Supabase migration before push)
-- **Current Phase**: **Phase 1 Core Loop Complete (0.7.0)** — Steps 1–4, background labeling (0.3.0), Korean UI (0.4.0), Buy or Pass (0.5.0), saved-garment editing (0.5.1), photo crop + price/date (0.5.2), Personalized Recommendations (0.6.0, deployed), and Personal Essentials Matrix overlay (0.7.0, ready after DB migration) done; **next: apply 0.7.0 SQL migration → push 0.7.0 → real-phone check & 1.0.0 reliability polish**
+- **Current Version**: **v0.7.1** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); `v0.7.0` deployed, `v0.7.1` ready locally to push)
+- **Current Phase**: **Phase 1 Core Loop Complete (0.7.x)** — Steps 1–4, background labeling (0.3.0), Korean UI (0.4.0), Buy or Pass (0.5.0), saved-garment editing (0.5.1), photo crop + price/date (0.5.2), Personalized Recommendations (0.6.0), Personal Essentials Matrix overlay (0.7.0, deployed), and `/add` staging + explicit AI send (0.7.1, ready locally); **next: push 0.7.1 → real-phone check & 1.0.0 reliability polish**
 
 ---
 
@@ -35,7 +35,10 @@
   - `src/app/drafts/actions.ts`: upload, status (polling + recovery kick), confirm (draft id → garment id, then next ready draft), discard, re-label with note.
   - `/add` (`add-photos.tsx`): multi-select / repeated camera shots, sequential downscale + upload. Old single-photo form and `labelGarmentAction` removed; `LabelReview` moved to `src/components/`.
   - Closet "Needs review" row (`drafts-row.tsx`), `/closet/review/[id]` (form keyed by draft id). Global `ToastHost` + `DraftWatcher` (polls every 3s only while drafts are queued/labeling, refreshes Closet, toasts ready count).
-- [x] **v0.7.0 — Personal essentials matrix overlay (`/gaps`)** ([ADR 0014](adr/0014-recommendations-and-personal-matrix.md))
+- [x] **v0.7.1 — `/add` local staging grid & explicit AI send**
+  - Refactored `src/app/[lang]/add/add-photos.tsx` so newly snapped/selected photos stay locally in a 2-column staging grid (`status: "staged"`) until the user explicitly taps **Start AI labeling (N photos)**.
+  - Each staged photo supports in-place **Crop** (always preserving the original uncropped blob for clean re-cropping) and **Remove (✕)**, plus one-tap retry for failed uploads; removed the redundant single-photo `Crop & add 1 photo` button.
+- [x] **v0.7.0 — Personal essentials matrix overlay (`/gaps`)** ([ADR 0014](adr/0014-recommendations-and-personal-matrix.md), deployed)
   - Migration `supabase/migrations/20261130010000_personal_matrix_overlay.sql`: adds `profiles.matrix_overlay jsonb not null default '{}'::jsonb` and extends `garments.essential_slot_id` check constraint to accept `U-[a-z0-9]{6,12}` alongside canonical `M-*`/`W-*` IDs.
   - Pure overlay resolution (`src/domain/matrix.ts`): `normalizeMatrixOverlay`, `resolveEffectiveMatrix`, `resolveAllMatrixSlots`, `findEffectiveSlot`, `effectiveSlotText`, collision-safe `generateCustomSlotId` (`U-xxxxxx`), and `applyMatrixProposal`.
   - Dynamic effective-matrix wiring across `buildGapReport`, `rankRecommendationCandidates`, `recommendationStateKey` (v2 hash including overlay), `labelGarment` (`label-queue.ts`), `analyzePurchase` (`check-actions.ts`), `recommendEssentials` (`recommendation-actions.ts`), `LabelReview`, `/closet/[id]`, and `/check`.
@@ -100,7 +103,7 @@
 4. ~~Supabase + Google sign-in~~ ✅ console setup done ([ADR 0008](adr/0008-supabase-google-auth.md)): project `staple` (ref `wazkqsglzhjnktwnaidu`, Seoul), Google provider enabled, URL config set, `NEXT_PUBLIC_SUPABASE_*` in `.env.local` and Vercel (all environments). Google consent screen is **In production** (Branding: home `https://staple-rose.vercel.app`, privacy `/privacy`, authorized domains `staple-rose.vercel.app` + Supabase ref domain), so any Google account can sign in.
 5. ~~Open Decision #5~~ ✅ client downscale + private bucket ([ADR 0010](adr/0010-garment-image-storage.md)).
 6. ~~Apply v0.5.2 migration in Supabase SQL Editor~~ ✅ applied & deployed (`20261130000000_garment_price_and_purchase_date.sql`).
-7. **Apply v0.7.0 migration in Supabase SQL Editor** before pushing `v0.7.0`: run `supabase/migrations/20261130010000_personal_matrix_overlay.sql` (adds `profiles.matrix_overlay` and extends `garments.essential_slot_id` check constraint for `U-*` custom slot IDs).
+7. ~~Apply v0.7.0 migration in Supabase SQL Editor~~ ✅ applied & deployed (`20261130010000_personal_matrix_overlay.sql`).
 
 ---
 
@@ -110,7 +113,7 @@
    - If latency stays ~30s, reorder `GEMINI_MODEL` (e.g. `gemini-3.5-flash-lite` first) or move to the paid tier.
 2. **Prompt check with real photos**: label 3–5 real garments; tune `src/ai/prompts.ts` if slot matching/tone is off; revisit model order if latency stays high.
 3. **Verify 0.2.0 on production + phone**: Google sign-in from the home-screen PWA on iOS (must return into the PWA, ADR 0008), profile save, add → save → closet grid → delete.
-4. **Deploy v0.7.0** once the owner confirms `20261130010000_personal_matrix_overlay.sql` ran cleanly in Supabase.
+4. **Deploy v0.7.1** (`/add` staging grid & explicit AI send, no DB migration required).
 5. **v1.0.0 reliability polish**: paid Gemini tier, real-phone verification, offline shell / service worker, in-app account & data deletion.
 6. **Photo storage capacity check & optional WebP downscale** ([ADR 0010](adr/0010-garment-image-storage.md), [ADR 0013](adr/0013-keep-supabase-primary-defer-drive-backup.md); not urgent). Photos are already downscaled before upload (`src/lib/downscale-image.ts`, longest edge ≤1280px, JPEG ≤900 KB); only that JPEG is stored in the private `garments` bucket, never the original. To do when convenient:
    - Measure real stored sizes (Supabase dashboard → Storage → `garments`, or list object sizes) and estimate how many garments fit in the free 1 GB.

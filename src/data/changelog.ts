@@ -16,6 +16,22 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.7.1",
+    date: "2026-11-30",
+    title: "Crop & review before AI labeling",
+    items: [
+      "Photos added on Add now stay in a local staging grid until you tap Start AI labeling, so nothing is uploaded or sent to AI by accident.",
+      "Crop or remove any photo right from the staging grid (re-cropping always starts from the original uncropped photo), and retry failed uploads in one tap.",
+    ],
+    ko: {
+      title: "옷 추가 전 자르기·확인 후 AI 전송",
+      items: [
+        "옷 추가 화면에서 사진을 고르면 바로 전송되지 않고 로컬 대기 목록에 먼저 쌓이며, 'AI 태그 시작'을 눌렀을 때만 업로드와 AI 분석이 시작돼요.",
+        "여러 장을 한꺼번에 고른 뒤 원하는 사진만 바로 자르거나 제거할 수 있고(다시 자를 때도 원본 기준으로 조절), 업로드에 실패한 사진은 버튼 한 번으로 재시도할 수 있어요.",
+      ],
+    },
+  },
+  {
     version: "0.7.0",
     date: "2026-11-30",
     title: "Personal essentials matrix",

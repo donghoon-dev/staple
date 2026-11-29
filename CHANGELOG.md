@@ -2,6 +2,13 @@
 
 User-facing release notes. The in-app copy lives in `src/data/changelog.ts` and must match this file and `package.json` (`npm test` checks it). Versioning rules: [ADR 0009](docs/adr/0009-versioning-and-roadmap.md).
 
+## v0.7.1 (2026-11-30)
+
+Crop & review before AI labeling.
+
+- Photos added on Add now stay in a local staging grid until you tap Start AI labeling, so nothing is uploaded or sent to AI by accident.
+- Crop or remove any photo right from the staging grid (re-cropping always starts from the original uncropped photo), and retry failed uploads in one tap.
+
 ## v0.7.0 (2026-11-30)
 
 Personal essentials matrix.
