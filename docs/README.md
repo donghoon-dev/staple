@@ -23,7 +23,5 @@ Once decided, record a numbered ADR under `docs/adr/` and strike/remove the item
 2. ~~Client Platform~~: Finalized as a mobile-first Next.js PWA. ([ADR 0002](adr/0002-nextjs-pwa.md))
 3. ~~Shared Agent Rules~~: Extracted workspace-wide workflow rules to `/Users/a1234/workspace/AGENTS.md` with standalone fallback in `AGENTS.md`. ([ADR 0005](adr/0005-documentation-first-handoff.md))
 4. ~~Initial Auth Method~~: Supabase Auth + Google, login required. ([ADR 0008](adr/0008-supabase-google-auth.md))
-5. **Garment Image Processing Pipeline** (storage side; AI requests already downscale client-side per [ADR 0006](adr/0006-ai-layer-implementation.md)):
-   - *Option A (Recommended for MVP)*: Client-side resize/compression (e.g., max 1280px WebP/JPEG) stored in a private Supabase Storage bucket with signed URLs. Fast and zero extra cost.
-   - *Option B*: Automatic background removal (cutout) on upload. Cleaner grid visuals, but adds latency/bundle weight or API cost.
+5. ~~Garment Image Processing Pipeline~~: client downscale + private Supabase Storage bucket. ([ADR 0010](adr/0010-garment-image-storage.md))
 6. ~~Hosting~~: Vercel (Hobby). ([ADR 0007](adr/0007-vercel-hosting.md))

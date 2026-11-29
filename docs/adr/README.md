@@ -22,3 +22,4 @@ Both engineering architecture choices and product/business decisions live here s
 | [0007](0007-vercel-hosting.md) | Host the PWA on Vercel | Engineering | Accepted |
 | [0008](0008-supabase-google-auth.md) | Supabase Auth with Google Sign-In (Login Required) | Engineering & Product | Accepted |
 | [0009](0009-versioning-and-roadmap.md) | Milestone SemVer, In-App Release Notes, and the Road to 1.0 | Product & Engineering | Accepted |
+| [0010](0010-garment-image-storage.md) | Garment Photos: Client Downscale + Private Supabase Storage | Engineering & Product | Accepted |
