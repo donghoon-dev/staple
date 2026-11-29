@@ -11,9 +11,10 @@ import {
   type GarmentLabel,
 } from "@/domain/schemas";
 import { Segmented } from "@/components/segmented";
+import { slotText } from "@/data/essentials-matrix.ko";
+import { useLocale, useT } from "@/i18n/client";
 
 const LOW_CONFIDENCE = 0.6;
-const pretty = (v: string) => v.replaceAll("_", " ");
 
 const inputCls =
   "w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base focus:border-foreground focus:outline-none";
@@ -30,6 +31,10 @@ export function LabelReview({
   provider: string;
   onChange: (next: GarmentLabel) => void;
 }) {
+  const t = useT();
+  const locale = useLocale();
+  const L = t.labelReview;
+  const e = t.enums;
   const set = <K extends keyof GarmentLabel>(key: K, value: GarmentLabel[K]) =>
     onChange({ ...label, [key]: value });
   const slots = getSlotsFor(gender);
@@ -38,34 +43,35 @@ export function LabelReview({
   return (
     <section className="space-y-4 rounded-2xl border border-border bg-surface p-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-semibold">Review tags</p>
+        <p className="text-sm font-semibold">{L.title}</p>
         <span className="rounded-full bg-border px-2 py-0.5 font-mono text-[10px] text-muted">{provider}</span>
       </div>
 
       {provider === "mock" && (
         <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
-          Mock AI (no GEMINI_API_KEY): tags are guessed from your note, not the photo.
+          {L.mock}
         </p>
       )}
       {lowConfidence && (
         <p className="rounded-xl bg-accent/10 px-3 py-2 text-xs">
-          Low confidence ({Math.round(label.confidence! * 100)}%) — double-check these tags.
+          {L.lowConfidence(Math.round(label.confidence! * 100))}
         </p>
       )}
 
-      <Field label="Name">
+      <Field label={L.name}>
         <input className={inputCls} value={label.title} onChange={(e) => set("title", e.target.value)} />
       </Field>
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Category">
+        <Field label={L.category}>
           <Select
             value={label.categoryMajor}
             options={CategoryMajorSchema.options}
+            labels={e.category}
             onChange={(v) => set("categoryMajor", v)}
           />
         </Field>
-        <Field label="Type">
+        <Field label={L.type}>
           <input
             className={inputCls}
             value={label.categoryMinor}
@@ -74,51 +80,52 @@ export function LabelReview({
         </Field>
       </div>
 
-      <Field label="Essentials slot">
+      <Field label={L.slot}>
         <select
           className={inputCls}
           value={label.essentialSlotId ?? ""}
           onChange={(e) => set("essentialSlotId", (e.target.value || null) as GarmentLabel["essentialSlotId"])}
         >
-          <option value="">None (non-essential)</option>
+          <option value="">{L.slotNone}</option>
           {slots.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.id} · {s.item}
+              {s.id} · {slotText(s, locale).item}
             </option>
           ))}
         </select>
       </Field>
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Main color">
+        <Field label={L.mainColor}>
           <input
             className={inputCls}
             value={label.colors.primary}
             onChange={(e) => set("colors", { ...label.colors, primary: e.target.value })}
           />
         </Field>
-        <Field label="Tone">
+        <Field label={L.tone}>
           <Select
             value={label.colors.tone}
             options={ColorToneSchema.options}
+            labels={e.tone}
             onChange={(v) => set("colors", { ...label.colors, tone: v })}
           />
         </Field>
       </div>
 
-      <Field label="Material">
+      <Field label={L.material}>
         <input className={inputCls} value={label.material} onChange={(e) => set("material", e.target.value)} />
       </Field>
 
-      <Field label="Weight">
+      <Field label={L.weight}>
         <Segmented
           value={label.weightLevel}
-          options={WeightLevelSchema.options.map((v) => ({ value: v, label: pretty(v) }))}
+          options={WeightLevelSchema.options.map((v) => ({ value: v, label: e.weight[v] }))}
           onChange={(v) => set("weightLevel", v)}
         />
       </Field>
 
-      <Field label="Seasons">
+      <Field label={L.seasons}>
         <div className="flex flex-wrap gap-2">
           {SEASONS.map((s) => {
             const on = label.seasons.includes(s);
@@ -135,25 +142,25 @@ export function LabelReview({
                   on ? "border-foreground bg-foreground text-background" : "border-border text-muted"
                 }`}
               >
-                {s}
+                {e.season[s]}
               </button>
             );
           })}
         </div>
       </Field>
 
-      <Field label="Fit">
+      <Field label={L.fit}>
         <Segmented
           value={label.fit}
-          options={FitSchema.options.map((v) => ({ value: v, label: v }))}
+          options={FitSchema.options.map((v) => ({ value: v, label: e.fit[v] }))}
           onChange={(v) => set("fit", v)}
         />
       </Field>
 
-      <Field label="Role">
+      <Field label={L.role}>
         <Segmented
           value={label.role}
-          options={GarmentRoleSchema.options.map((v) => ({ value: v, label: pretty(v) }))}
+          options={GarmentRoleSchema.options.map((v) => ({ value: v, label: e.role[v] }))}
           onChange={(v) => set("role", v)}
         />
       </Field>
@@ -173,17 +180,19 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 function Select<T extends string>({
   value,
   options,
+  labels,
   onChange,
 }: {
   value: T;
   options: readonly T[];
+  labels: Record<T, string>;
   onChange: (v: T) => void;
 }) {
   return (
     <select className={inputCls} value={value} onChange={(e) => onChange(e.target.value as T)}>
       {options.map((o) => (
         <option key={o} value={o}>
-          {pretty(o)}
+          {labels[o]}
         </option>
       ))}
     </select>

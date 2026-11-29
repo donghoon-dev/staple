@@ -8,16 +8,16 @@
 
 ## 0. In Progress — v0.3.1 Korean-first i18n (Resume Here)
 
-Owner request (2026-11-29): use the app in Korean, keep English switchable. Design in [ADR 0012](adr/0012-korean-first-i18n.md). Checklist (tick as each lands in a commit):
+Owner request (2026-11-29): use the app in Korean, keep English switchable. Design in [ADR 0012](adr/0012-korean-first-i18n.md). Checklist (tick as each lands in a commit). Draft server actions moved to `src/server/draft-actions.ts` (outside `[lang]`). Version: a language switch is a user-visible feature → ship as **v0.4.0** and shift Buy or Pass to 0.5.0 (ADR 0009 table).
 
-- [ ] `src/i18n/` (locales, `en.ts` shape, `ko.ts` satisfies it, `getT()` server via `next/root-params`, `I18nProvider`/`useT()` client, `getActionLocale()` cookie for server actions, `setLocaleAction`)
-- [ ] Move all pages/layout under `src/app/[lang]/` (keep `auth/callback`, `manifest.ts`, icons at app root); root layout `generateStaticParams` → ko/en, `<html lang>`
-- [ ] `src/lib/supabase/proxy.ts`: rewrite unprefixed paths to `/<cookie locale or ko>/…`, skip `/auth`, never double-prefix; auth checks on the unprefixed path
-- [ ] Translate every screen + toasts + action errors; metadata via `generateMetadata`
-- [ ] Matrix Korean overlay `src/data/essentials-matrix.ko.ts` (+ test: every slot covered); `colorName()` display map
-- [ ] AI: pass locale to `labelGarmentPrompt` (title/categoryMinor/material in Korean; colors stay English); draft `error` stores the AI error code
-- [ ] Korean privacy policy + release notes; Profile → Language switch (also on sign-in)
-- [ ] Tests/lint/tsc/build, browser check both languages, docs (`domain-schema.md`, `journal.md`), release v0.3.1 (CHANGELOG + changelog.ts + package.json)
+- [x] `src/i18n/` (locales, `en.ts` shape, `ko.ts` satisfies it, `getT()` server via `next/root-params`, `I18nProvider`/`useT()` client, `getActionLocale()` cookie for server actions, `setLocaleAction`)
+- [x] Move all pages/layout under `src/app/[lang]/` (keep `auth/callback`, `manifest.ts`, icons at app root); root layout `generateStaticParams` → ko/en, `<html lang>`
+- [x] `src/lib/supabase/proxy.ts`: rewrite unprefixed paths to `/<cookie locale or ko>/…`, skip `/auth`, never double-prefix; auth checks on the unprefixed path
+- [x] Translate every screen + toasts + action errors; metadata via `generateMetadata`
+- [x] Matrix Korean overlay `src/data/essentials-matrix.ko.ts` (+ test: every slot covered); `colorName()` display map
+- [x] AI: pass locale to `labelGarmentPrompt` (title/categoryMinor/material in Korean; colors stay English); draft `error` stores the AI error code
+- [x] Korean privacy policy + release notes; Profile → Language switch (also on sign-in)
+- [ ] Tests/lint/tsc/build ✅ (37 tests, clean build: every page prerendered per locale). **Remaining**: browser check both languages, docs (`domain-schema.md`, `journal.md`), release v0.3.1 (CHANGELOG + changelog.ts + package.json)
 
 
 ## 1. Completed

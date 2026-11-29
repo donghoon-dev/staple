@@ -4,6 +4,7 @@
  */
 import { getSlotsFor } from "@/data/essentials-matrix";
 import type { Gender } from "@/domain/schemas";
+import type { Locale } from "@/i18n/locales";
 import type { ClosetSnapshot, ProfileSnapshot } from "./snapshot";
 
 /** One line per slot: `ID | tier | category | item | colors | fabric`. */
@@ -22,14 +23,25 @@ Colors: lowercase plain names (navy, charcoal, ecru, olive, heather grey). tone:
 weightLevel: perceived fabric weight (light = summer linen/thin tee, mid = oxford/chino/fine knit, heavy = melton/down/chunky knit).
 role: staple = timeless essential, sub_staple = versatile but more specific, accent = statement/trend piece.`;
 
-export function labelGarmentPrompt(gender: Gender, memo?: string): { system: string; user: string } {
+/** Human-readable fields follow the UI language; enums and colors stay English (matching, ADR 0012). */
+function languageRule(locale: Locale): string {
+  if (locale !== "ko") return "";
+  return `
+Language: write "title", "categoryMinor" and "material" in natural Korean (e.g. "네이비 울 싱글 코트", "코트", "울 80% 혼방"). Keep brand names as written on the garment. All enum values and colors stay in lowercase English as specified.`;
+}
+
+export function labelGarmentPrompt(
+  gender: Gender,
+  memo?: string,
+  locale: Locale = "en",
+): { system: string; user: string } {
   const system = `${SYSTEM_CORE}
 
 Task: label ONE garment from a photo as structured JSON.
 essentialSlotId: the ID from the ${gender === "male" ? "Men's" : "Women's"} Essentials Matrix below whose item AND category clearly match this garment (color may differ). If none match, use null. Never invent IDs.
 
 Essentials Matrix (${gender}):
-${matrixDigest(gender)}`;
+${matrixDigest(gender)}${languageRule(locale)}`;
 
   const note = memo?.trim();
   const user = note

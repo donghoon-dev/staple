@@ -51,8 +51,8 @@ export class GeminiProvider implements WardrobeAIProvider {
     return `gemini:${this.lastModel ?? this.models[0]}`;
   }
 
-  async labelGarment({ image, memo, gender }: LabelGarmentInput) {
-    const { system, user } = labelGarmentPrompt(gender, memo);
+  async labelGarment({ image, memo, gender, locale }: LabelGarmentInput) {
+    const { system, user } = labelGarmentPrompt(gender, memo, locale);
     const text = await this.generate(system, user, image, garmentLabelJsonSchema(gender));
     return parseGarmentLabel(text, gender);
   }

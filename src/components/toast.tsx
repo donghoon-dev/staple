@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
+import { useT } from "@/i18n/client";
 
 export interface ToastInput {
   message: string;
@@ -37,6 +38,7 @@ const subscribe = (l: () => void) => {
 const TOAST_MS = 5_000;
 
 export function ToastHost() {
+  const t = useT();
   const toast = useSyncExternalStore(
     subscribe,
     () => current,
@@ -63,11 +65,11 @@ export function ToastHost() {
           onClick={() => dismiss(toast.id)}
           className="shrink-0 rounded-full bg-background/15 px-3 py-1.5 text-xs font-semibold"
         >
-          {toast.actionLabel ?? "Open"}
+          {toast.actionLabel ?? t.common.open}
         </Link>
       ) : (
         <button type="button" onClick={() => dismiss(toast.id)} className="shrink-0 text-xs opacity-70">
-          Dismiss
+          {t.common.dismiss}
         </button>
       )}
     </div>

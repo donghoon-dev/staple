@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useAppPathname, useT } from "@/i18n/client";
+import type { Dict } from "@/i18n";
 import type { ReactNode } from "react";
 
 type NavItem = {
   href: string;
-  label: string;
+  label: keyof Dict["nav"];
   icon: ReactNode;
   primary?: boolean;
 };
@@ -22,7 +23,7 @@ const stroke = {
 const NAV_ITEMS: NavItem[] = [
   {
     href: "/closet",
-    label: "Closet",
+    label: "closet",
     icon: (
       <svg viewBox="0 0 24 24" className="size-6" aria-hidden {...stroke}>
         <path d="M10.5 6.5a1.5 1.5 0 1 1 1.5 1.5v1.6" />
@@ -32,7 +33,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     href: "/check",
-    label: "Buy or Pass",
+    label: "check",
     icon: (
       <svg viewBox="0 0 24 24" className="size-6" aria-hidden {...stroke}>
         <path d="M6 8h12l-1 12H7L6 8Z" />
@@ -43,7 +44,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     href: "/add",
-    label: "Add",
+    label: "add",
     primary: true,
     icon: (
       <svg viewBox="0 0 24 24" className="size-7" aria-hidden {...stroke} strokeWidth={2}>
@@ -53,7 +54,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     href: "/gaps",
-    label: "Gap & Guide",
+    label: "gaps",
     icon: (
       <svg viewBox="0 0 24 24" className="size-6" aria-hidden {...stroke}>
         <rect x="4" y="4" width="7" height="7" rx="1.5" />
@@ -65,7 +66,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     href: "/profile",
-    label: "Profile",
+    label: "profile",
     icon: (
       <svg viewBox="0 0 24 24" className="size-6" aria-hidden {...stroke}>
         <circle cx="12" cy="8.5" r="3.5" />
@@ -76,13 +77,14 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 export function BottomNav() {
-  const pathname = usePathname();
+  const pathname = useAppPathname();
+  const t = useT();
   // Signed-out and auth pages have no app chrome.
   if (pathname === "/sign-in" || pathname.startsWith("/auth/")) return null;
 
   return (
     <nav
-      aria-label="Primary"
+      aria-label={t.nav.label}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/90 backdrop-blur-md"
     >
       <ul className="mx-auto grid max-w-md grid-cols-5 px-2 pt-1.5 pb-[calc(env(safe-area-inset-bottom)+0.375rem)]">
@@ -95,7 +97,7 @@ export function BottomNav() {
               <li key={item.href} className="flex justify-center">
                 <Link
                   href={item.href}
-                  aria-label={item.label}
+                  aria-label={t.nav[item.label]}
                   aria-current={active ? "page" : undefined}
                   className="-mt-5 flex size-14 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-lg shadow-black/15 transition-transform active:scale-95"
                 >
@@ -115,7 +117,7 @@ export function BottomNav() {
                 }`}
               >
                 {item.icon}
-                <span className="whitespace-nowrap leading-none">{item.label}</span>
+                <span className="whitespace-nowrap leading-none">{t.nav[item.label]}</span>
               </Link>
             </li>
           );

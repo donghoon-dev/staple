@@ -10,6 +10,8 @@ export interface ReleaseNote {
   title: string;
   /** User-facing changes, one sentence each. */
   items: string[];
+  /** Korean translation shown when the UI language is Korean (ADR 0012). */
+  ko: { title: string; items: string[] };
 }
 
 export const RELEASES: ReleaseNote[] = [
@@ -24,6 +26,16 @@ export const RELEASES: ReleaseNote[] = [
       "Labeling is much faster (a few seconds instead of about 30).",
       "Privacy policy updated: photos are stored when uploaded, before you review them.",
     ],
+    ko: {
+      title: "많이 올리고, 나중에 검토",
+      items: [
+        "여러 장을 한 번에 고르거나 연달아 찍을 수 있어요. 태그는 백그라운드에서 달리니 계속 추가하거나 화면을 떠나도 돼요.",
+        "옷장에 검토 대기 줄이 생겼어요. 태그가 달린 사진을 눌러 확인하고 저장하거나, 메모와 함께 다시 태그하거나, 버릴 수 있어요.",
+        "태그가 준비되면 알림이 뜨고, 바로 검토할 수 있어요.",
+        "태그가 훨씬 빨라졌어요 (약 30초 → 몇 초).",
+        "개인정보 처리방침 업데이트: 사진은 검토 전, 올리는 즉시 저장돼요.",
+      ],
+    },
   },
   {
     version: "0.2.0",
@@ -37,6 +49,17 @@ export const RELEASES: ReleaseNote[] = [
       "Gap & Guide now counts the staples you actually own.",
       "Privacy policy updated for saved data.",
     ],
+    ko: {
+      title: "내 옷장, 저장 완료",
+      items: [
+        "Google로 로그인해요. 옷장과 프로필은 내 계정에서만 보여요.",
+        "프로필: 기본템 매트릭스(남성/여성), 키, 몸무게, 체형 특징, 라이프스타일, 피하고 싶은 것을 설정해요.",
+        "추가: 태그가 프로필의 매트릭스를 따르고, 옷장에 저장하면 사진과 태그가 저장돼요.",
+        "옷장: 저장한 옷을 사진 그리드와 카테고리 필터로 봐요. 눌러서 태그를 보거나 삭제할 수 있어요.",
+        "빈칸 가이드가 실제로 가진 기본템을 세요.",
+        "저장 데이터에 맞춰 개인정보 처리방침을 업데이트했어요.",
+      ],
+    },
   },
   {
     version: "0.1.0",
@@ -48,6 +71,15 @@ export const RELEASES: ReleaseNote[] = [
       "Gap & Guide: see the Tier 1 staples for the Men's or Women's matrix, with in-season gaps first.",
       "Privacy policy and these release notes are now in Profile.",
     ],
+    ko: {
+      title: "첫 미리보기",
+      items: [
+        "Staple을 홈 화면에 설치하고 옷장, 살까 말까, 추가, 빈칸 가이드, 프로필을 오갈 수 있어요.",
+        "추가: 옷을 찍으면 AI가 카테고리, 색, 소재, 핏, 기본템 슬롯을 제안해요. 태그는 모두 고칠 수 있어요. 옷장 저장은 0.2에서 나와요.",
+        "빈칸 가이드: 남성 또는 여성 매트릭스의 1단계 기본템을 보고, 이번 계절에 빠진 것부터 확인해요.",
+        "개인정보 처리방침과 변경 사항을 프로필에서 볼 수 있어요.",
+      ],
+    },
   },
 ];
 

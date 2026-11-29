@@ -4,6 +4,7 @@
  * Every adapter MUST validate model output with the domain Zod schemas before returning.
  */
 import type { Gender, GarmentLabel, PurchaseAnalysis } from "@/domain/schemas";
+import type { Locale } from "@/i18n/locales";
 import type { ClosetSnapshot, ProfileSnapshot } from "./snapshot";
 
 export interface AIImage {
@@ -19,6 +20,8 @@ export interface LabelGarmentInput {
   memo?: string;
   /** Restricts which Essentials Matrix slots the model may assign. */
   gender: Gender;
+  /** Language for human-readable fields (title, type, material). Default English. */
+  locale?: Locale;
 }
 
 export interface AnalyzePurchaseInput {

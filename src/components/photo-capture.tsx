@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { useT } from "@/i18n/client";
 
 /**
  * Mobile-first photo input.
@@ -15,6 +16,7 @@ export function PhotoCapture({
   onChange?: (file: File | null) => void;
   hint?: string;
 }) {
+  const t = useT();
   const cameraId = useId();
   const libraryId = useId();
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -36,10 +38,10 @@ export function PhotoCapture({
       <div className="relative flex aspect-[4/3] max-h-[50dvh] w-full items-center justify-center overflow-hidden rounded-2xl border border-dashed border-border bg-surface">
         {previewUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- local blob preview
-          <img src={previewUrl} alt="Selected garment preview" className="size-full object-contain" />
+          <img src={previewUrl} alt={t.check.previewAlt} className="size-full object-contain" />
         ) : (
           <p className="px-8 text-center text-sm text-muted">
-            {hint ?? "Lay the garment flat or hang it against a plain wall in good light."}
+            {hint ?? t.check.defaultHint}
           </p>
         )}
       </div>
@@ -49,7 +51,7 @@ export function PhotoCapture({
           htmlFor={cameraId}
           className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold text-accent-foreground active:opacity-90"
         >
-          Take photo
+          {t.common.takePhoto}
         </label>
         <input
           id={cameraId}
@@ -64,7 +66,7 @@ export function PhotoCapture({
           htmlFor={libraryId}
           className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold active:opacity-90"
         >
-          From library
+          {t.common.fromLibrary}
         </label>
         <input
           id={libraryId}

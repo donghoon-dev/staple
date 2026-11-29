@@ -111,6 +111,11 @@ describe("prompts", () => {
     expect(system).toContain("W-TOP-01");
     expect(user).toContain('"cream silk blouse"');
   });
+
+  it("asks for Korean text fields only when the locale is Korean", () => {
+    expect(labelGarmentPrompt("male", undefined, "ko").system).toContain("natural Korean");
+    expect(labelGarmentPrompt("male").system).not.toContain("Korean");
+  });
 });
 
 describe("MockProvider", () => {

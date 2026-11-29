@@ -23,6 +23,8 @@ describe("changelog", () => {
       seen.add(r.version);
       expect(markdown).toContain(`## v${r.version} (${r.date})`);
       for (const item of r.items) expect(markdown).toContain(item);
+      expect(r.ko.title.trim()).not.toBe("");
+      expect(r.ko.items).toHaveLength(r.items.length);
     }
   });
 });

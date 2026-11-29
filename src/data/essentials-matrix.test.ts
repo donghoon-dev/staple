@@ -38,3 +38,15 @@ describe("essentials matrix", () => {
     expect(isEssentialSlotId("M-OUT-99")).toBe(false);
   });
 });
+
+describe("Korean overlay (ADR 0012)", () => {
+  it("translates every slot", async () => {
+    const { ESSENTIALS_MATRIX_KO } = await import("./essentials-matrix.ko");
+    for (const s of ESSENTIALS_MATRIX) {
+      const ko = ESSENTIALS_MATRIX_KO[s.id];
+      expect(ko, s.id).toBeDefined();
+      expect(ko.item && ko.fabric && ko.tip, s.id).toBeTruthy();
+    }
+    expect(Object.keys(ESSENTIALS_MATRIX_KO)).toHaveLength(ESSENTIALS_MATRIX.length);
+  });
+});
