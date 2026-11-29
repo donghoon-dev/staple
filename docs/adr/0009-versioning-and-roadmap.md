@@ -31,13 +31,16 @@ Staple is now deployed and used on a phone, and features will land one at a time
 | **0.3.0** (shipped 2026-11-29) | Add many photos at once, background labeling with a review queue, faster model order | ADR 0011, ADR 0006 update |
 | **0.4.0** (shipped 2026-11-29) | Korean UI (default) with an English switch | ADR 0012 |
 | **0.5.0** (shipped 2026-11-30) | Buy or Pass against the saved closet and profile | Wire `/check` to `analyzePurchase` |
-| **0.6.0** | Gap & Guide driven by the real closet; body-profile fit/fabric guidance | `buildGapReport` on stored garments |
-| **1.0.0** | The daily loop (add → closet → gaps → buy or pass) is reliable on a real phone: paid Gemini tier, acceptable latency, offline shell, data deletion in-app | — |
+| **0.6.0** | Personalized recommendations on Gap & Guide: prioritized next buys (rules) + body-tailored fabric/fit/color specs & closet pairings (AI) → linked to `/check` | [ADR 0014](0014-recommendations-and-personal-matrix.md) |
+| **0.7.0** | Personal Essentials Matrix: hide/promote standard slots, add custom `U-<id>` slots via overlay, plus structured AI adjustment proposals | [ADR 0014](0014-recommendations-and-personal-matrix.md) |
+| **1.0.0** | The daily loop (add → closet → gaps/recommendations → buy or pass) is reliable on a real phone: paid Gemini tier, acceptable latency, offline shell, data deletion in-app | — |
+| **Post-1.0** | Matrix preset sharing & import (reusing 0.7.0 overlay schema), optional Google Drive backup/export ([ADR 0013](0013-keep-supabase-primary-defer-drive-backup.md)) | [ADR 0013](0013-keep-supabase-primary-defer-drive-backup.md), [ADR 0014](0014-recommendations-and-personal-matrix.md) |
 
 ## Consequences
 
 - Every user-facing change needs a changelog line, so release notes never fall behind.
 - 2026-11-29: background labeling was inserted as 0.3.0 after real use showed the 30s wait per photo; Buy or Pass and body guidance moved to 0.4.0 / 0.5.0.
 - 2026-11-29: the owner asked for Korean; shipped as 0.4.0 (a language switch is a user-visible feature). Buy or Pass → 0.5.0, body guidance → 0.6.0.
+- 2026-11-30: expanded 0.6.0 into full personalized recommendations, added 0.7.0 Personal Essentials Matrix (overlay), and placed preset sharing/import post-1.0 ([ADR 0014](0014-recommendations-and-personal-matrix.md)).
 - The roadmap is a plan, not a contract; reorder by editing this table (and `docs/status.md`), not by silently skipping numbers.
 - Privacy policy changes are listed in release notes (the policy promises this).
