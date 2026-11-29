@@ -16,6 +16,24 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.7.0",
+    date: "2026-11-30",
+    title: "Personal essentials matrix",
+    items: [
+      "Customize your essentials matrix directly from Gap & Guide: hide standard slots that don't fit your routine, promote Tier 2 staples to Tier 1 priority, or add up to 20 personal staples with your own colors, fabric, and seasons.",
+      "Ask the AI matrix assistant in plain language (e.g. remote casual or formal office) for a structured diff proposal, then selectively check and apply only the changes you want.",
+      "Custom and promoted slots flow automatically into Gap & Guide progress, personalized recommendations, AI photo labeling, and Buy or Pass — while saved garments always keep their original tags safe.",
+    ],
+    ko: {
+      title: "나만의 기본템 매트릭스",
+      items: [
+        "빈칸 가이드에서 나만의 기본템을 직접 조정할 수 있어요. 생활과 맞지 않는 표준 슬롯은 숨기고, 자주 입는 2단계 기본템은 1단계로 승격하고, 나만의 기본템을 최대 20개까지 직접 추가할 수 있어요.",
+        "AI에게 생활 패턴이나 스타일을 짧게 적으면 숨김·승격·추가 조정안을 구조화된 체크리스트로 제안해 주고, 원하는 항목만 선택해 적용할 수 있어요.",
+        "조정한 나만의 기본템은 빈칸 계산, 맞춤 추천, 사진 자동 태그, 살까 말까 판단에 모두 반영되며, 이미 저장된 옷의 태그는 그대로 안전하게 유지돼요.",
+      ],
+    },
+  },
+  {
     version: "0.6.0",
     date: "2026-11-30",
     title: "Personalized recommendations",

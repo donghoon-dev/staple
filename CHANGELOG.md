@@ -2,6 +2,14 @@
 
 User-facing release notes. The in-app copy lives in `src/data/changelog.ts` and must match this file and `package.json` (`npm test` checks it). Versioning rules: [ADR 0009](docs/adr/0009-versioning-and-roadmap.md).
 
+## v0.7.0 (2026-11-30)
+
+Personal essentials matrix.
+
+- Customize your essentials matrix directly from Gap & Guide: hide standard slots that don't fit your routine, promote Tier 2 staples to Tier 1 priority, or add up to 20 personal staples with your own colors, fabric, and seasons.
+- Ask the AI matrix assistant in plain language (e.g. remote casual or formal office) for a structured diff proposal, then selectively check and apply only the changes you want.
+- Custom and promoted slots flow automatically into Gap & Guide progress, personalized recommendations, AI photo labeling, and Buy or Pass — while saved garments always keep their original tags safe.
+
 ## v0.6.0 (2026-11-30)
 
 Personalized recommendations.
