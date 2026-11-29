@@ -14,6 +14,19 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.2.0",
+    date: "2026-11-29",
+    title: "Your closet, saved",
+    items: [
+      "Sign in with Google. Your closet and profile are private to your account.",
+      "Profile: set your essentials matrix (Men's or Women's), height, weight, body traits, lifestyle and things to avoid.",
+      "Add: labels now use your profile's matrix, and Save to closet stores the photo and tags.",
+      "Closet: your saved garments in a photo grid with category filters. Tap one to see its tags or delete it.",
+      "Gap & Guide now counts the staples you actually own.",
+      "Privacy policy updated for saved data.",
+    ],
+  },
+  {
     version: "0.1.0",
     date: "2026-11-29",
     title: "First preview",

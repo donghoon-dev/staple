@@ -42,8 +42,8 @@ export default function PrivacyPage() {
             </li>
           </ul>
           <p>
-            Version 0.1 has no sign-in yet and stores nothing on our servers: a photo you label on Add is processed
-            once and discarded.
+            A photo is stored only when you tap Save to closet, as a resized copy (longest edge 1280px). The original
+            stays on your phone. Photos you label but don&apos;t save are processed once and discarded.
           </p>
         </Section>
 
@@ -75,7 +75,8 @@ export default function PrivacyPage() {
 
         <Section title="5. Keeping and deleting your data">
           <p>
-            Your data stays until you delete it or ask us to. To delete your account and everything stored with it,
+            Your data stays until you delete it or ask us to. You can delete any garment and its photo in the app
+            (Closet → the garment → Delete). To delete your account and everything stored with it,
             or to ask a question, open an issue on{" "}
             <a
               href={REPO_ISSUES_URL}

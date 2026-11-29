@@ -14,3 +14,4 @@
 - Decided login is required, Google only (ADR 0008). Public Supabase values in `.env.local` and Vercel.
 - Shipped v0.1.0 polish: `/privacy`, in-app release notes (`/changelog`, ADR 0009 milestone SemVer + roadmap to 1.0), small-screen layout fixes.
 - Deployed v0.1.0 (`/privacy`, `/changelog` live), filled Google Branding and published the OAuth consent screen to production; Supabase public env vars saved in Vercel.
+- **v0.2.0 (Step 4)**: chose client downscale + private Storage for photos (ADR 0010). Applied the initial schema via the Supabase SQL editor; found default privileges granted ALL (incl. TRUNCATE) to `anon`/`authenticated`, revoked and re-granted CRUD only. Added Google sign-in, auth proxy, profile editing, saving garments and the real closet grid; Gap & Guide uses stored garments.

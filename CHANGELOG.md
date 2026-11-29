@@ -2,6 +2,17 @@
 
 User-facing release notes. The in-app copy lives in `src/data/changelog.ts` and must match this file and `package.json` (`npm test` checks it). Versioning rules: [ADR 0009](docs/adr/0009-versioning-and-roadmap.md).
 
+## v0.2.0 (2026-11-29)
+
+Your closet, saved.
+
+- Sign in with Google. Your closet and profile are private to your account.
+- Profile: set your essentials matrix (Men's or Women's), height, weight, body traits, lifestyle and things to avoid.
+- Add: labels now use your profile's matrix, and Save to closet stores the photo and tags.
+- Closet: your saved garments in a photo grid with category filters. Tap one to see its tags or delete it.
+- Gap & Guide now counts the staples you actually own.
+- Privacy policy updated for saved data.
+
 ## v0.1.0 (2026-11-29)
 
 First preview.
