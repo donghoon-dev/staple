@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
-import { listGarments, signImageUrls } from "@/server/data";
+import { listDrafts, listGarments, signImageUrls } from "@/server/data";
 import { ClosetGrid } from "./closet-grid";
+import { DraftsRow } from "./drafts-row";
 
 export const metadata: Metadata = { title: "Closet" };
 
@@ -23,19 +24,27 @@ export default function ClosetPage() {
 }
 
 async function Closet() {
-  const garments = await listGarments();
-  if (garments.length === 0) return <EmptyCloset />;
-  const urls = await signImageUrls(garments.map((g) => g.imagePath));
+  const [garments, drafts] = await Promise.all([listGarments(), listDrafts()]);
+  const urls = await signImageUrls([...drafts.map((d) => d.imagePath), ...garments.map((g) => g.imagePath)]);
   return (
-    <ClosetGrid
-      items={garments.map((g) => ({
-        id: g.id,
-        title: g.title,
-        categoryMajor: g.categoryMajor,
-        slot: g.essentialSlotId,
-        imageUrl: urls[g.imagePath] ?? null,
-      }))}
-    />
+    <>
+      <DraftsRow drafts={drafts} urls={urls} />
+      {garments.length === 0 ? (
+        drafts.length === 0 ? (
+          <EmptyCloset />
+        ) : null
+      ) : (
+        <ClosetGrid
+          items={garments.map((g) => ({
+            id: g.id,
+            title: g.title,
+            categoryMajor: g.categoryMajor,
+            slot: g.essentialSlotId,
+            imageUrl: urls[g.imagePath] ?? null,
+          }))}
+        />
+      )}
+    </>
   );
 }
 
