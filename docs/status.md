@@ -1,8 +1,8 @@
 # Current Status & Next Steps
 
 - **Last Updated**: 2026-11-29
-- **Current Version**: **v0.2.0** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); next release 0.3.0 = Buy or Pass)
-- **Current Phase**: **Phase 1 In Progress** — Steps 1–4 done (PWA shell, domain types, AI layer, Supabase sign-in + saved closet); **next: verify 0.2.0 sign-in/save on production and a real phone, then wire `/check` (0.3.0)**
+- **Current Version**: **v0.3.0** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); next release 0.4.0 = Buy or Pass)
+- **Current Phase**: **Phase 1 In Progress** — Steps 1–4 done plus background labeling (0.3.0); **next: verify 0.3.0 on production and a real phone, then wire `/check` (0.4.0)**
 
 ---
 
@@ -29,6 +29,12 @@
   - Schema `supabase/migrations/20261129000000_init.sql` applied via the SQL editor: `profiles`, `garments`, `purchase_checks` (owner-only RLS), private `garments` bucket with per-user folder policies. Default privileges gave `anon`/`authenticated` ALL (incl. TRUNCATE) despite auto-grant off → migration revokes, then grants CRUD to `authenticated` only.
   - `/profile` edit form (`saveProfileAction`, `?next=` return). `/add`, `/gaps` require a profile (`ProfileRequired`) and use its gender; labeling now requires login. Save uploads the downscaled JPEG then inserts the row (rollback on failure). `/closet` photo grid with category filters; `/closet/[id]` detail with two-step hard delete.
   - With `cacheComponents`, every session read sits inside `<Suspense>` in the page (no top-level awaits in layouts).
+- [x] **v0.3.0 — Background labeling** ([ADR 0011](adr/0011-background-labeling-queue.md))
+  - Model order flipped to `gemini-3.5-flash-lite` first (measured ~1s vs 503/timeouts for larger Flash; ADR 0006 update).
+  - `garment_drafts` + `claim_garment_draft()` (`supabase/migrations/20261129010000_garment_drafts.sql`, applied). `src/server/label-queue.ts` worker runs in `after()` with the user's client (max 2 concurrent, retries busy errors up to 3 attempts, stale `labeling` > 180s re-queued). Root layout `maxDuration = 300`.
+  - `src/app/drafts/actions.ts`: upload, status (polling + recovery kick), confirm (draft id → garment id, then next ready draft), discard, re-label with note.
+  - `/add` (`add-photos.tsx`): multi-select / repeated camera shots, sequential downscale + upload. Old single-photo form and `labelGarmentAction` removed; `LabelReview` moved to `src/components/`.
+  - Closet "Needs review" row (`drafts-row.tsx`), `/closet/review/[id]` (form keyed by draft id). Global `ToastHost` + `DraftWatcher` (polls every 3s only while drafts are queued/labeling, refreshes Closet, toasts ready count).
 - [x] **Step 2 — Domain types & matrix**
   - `src/data/essentials-matrix.ts`: all 47 slots typed (`EssentialSlotId` union, `getSlotsFor`, `isEssentialSlotId`, duplicate-exempt base tees).
   - `src/domain/schemas.ts`: Zod 4 schemas for Profile, GarmentLabel (AI output), Garment, PurchaseAnalysis/PurchaseCheck. See [product/domain-schema.md](product/domain-schema.md).
@@ -41,10 +47,11 @@
 
 ## 2. Verification State (Resume Here)
 
-- `npm test` ✅ 29 tests (v0.2.0). `npm run lint` ✅. `npx tsc --noEmit` ✅. `npm run build` ✅ (clean `.next`; the earlier Turbopack CSS failure did not reproduce with no config change — if it returns, try `@tailwindcss/postcss` + `postcss.config.mjs` per `node_modules/next/dist/docs/01-app/01-getting-started/11-css.md`).
+- `npm test` ✅ 32 tests (v0.3.0). `npm run lint` ✅. `npx tsc --noEmit` ✅. `npm run build` ✅ (clean `.next`; the earlier Turbopack CSS failure did not reproduce with no config change — if it returns, try `@tailwindcss/postcss` + `postcss.config.mjs` per `node_modules/next/dist/docs/01-app/01-getting-started/11-css.md`).
 - `/add` verified end-to-end in a desktop browser with the mock provider **and with real Gemini** (`.env.local` key; synthetic navy tee → "Plain Navy Crewneck T-Shirt", `M-TOP-01`, served by `gemini-3.5-flash` after `3.8-flash` was overloaded, ~30s).
 - Free-tier Gemini is flaky right now (2.5-flash retired for new users; 3.8/3.7-flash 503 or hang; 3.5-flash-lite consistently ~1s). See ADR 0006 consequences.
 - **Production**: https://staple-rose.vercel.app (Vercel project `staple`, team "donghoon's projects", Hobby; auto-deploys `main`). `GEMINI_API_KEY` set as a Secret env var. `/add` verified on production with real Gemini (~34s: `3.8-flash` failed, served by `3.5-flash`).
+- **v0.3.0 locally** ✅ (Chrome, signed in): 3 photos at once → all uploaded and labeled by flash-lite within seconds; toast + auto-refreshing Needs review row; confirm moved to the next draft; re-label → queued → ready; discard and garment delete left storage with only the owner's real garment. Not yet on production or a phone.
 - **v0.2.0 locally** ✅ with the owner signed in (Chrome, localhost): Google sign-in → `/closet`, profile save with `?next=/add`, add → Gemini label → save → grid with signed photo, Gap & Guide shows Owned ×1, detail page, delete removes the row and the storage object. Production: Google sign-in returns to `/profile` and loads the saved profile (2026-11-29). Not yet checked on a phone.
 - Supabase server client calls `connection()` first: auth-js reads `Date.now()`, which Cache Components rejects during prerender.
 - **Not yet verified**: real garment photos (prompt quality), real-phone camera/HEIC + home-screen install.

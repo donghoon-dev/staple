@@ -28,12 +28,14 @@ Staple is now deployed and used on a phone, and features will land one at a time
 |---|---|---|
 | **0.1.0** (shipped 2026-11-29) | Installable PWA shell with 5 tabs; AI auto-label preview on Add (editable tags, no save); Gap & Guide Tier 1 checklist; privacy policy; release notes | Phase 1 Steps 1–3 |
 | **0.2.0** (shipped 2026-11-29) | Google sign-in (required), profile editing, save garments with photos → real Closet grid | Step 4 (ADR 0008, ADR 0010) |
-| **0.3.0** | Buy or Pass against the saved closet and profile | Wire `/check` to `analyzePurchase` |
-| **0.4.0** | Gap & Guide driven by the real closet; body-profile fit/fabric guidance | `buildGapReport` on stored garments |
+| **0.3.0** (shipped 2026-11-29) | Add many photos at once, background labeling with a review queue, faster model order | ADR 0011, ADR 0006 update |
+| **0.4.0** | Buy or Pass against the saved closet and profile | Wire `/check` to `analyzePurchase` |
+| **0.5.0** | Gap & Guide driven by the real closet; body-profile fit/fabric guidance | `buildGapReport` on stored garments |
 | **1.0.0** | The daily loop (add → closet → gaps → buy or pass) is reliable on a real phone: paid Gemini tier, acceptable latency, offline shell, data deletion in-app | — |
 
 ## Consequences
 
 - Every user-facing change needs a changelog line, so release notes never fall behind.
+- 2026-11-29: background labeling was inserted as 0.3.0 after real use showed the 30s wait per photo; Buy or Pass and body guidance moved to 0.4.0 / 0.5.0.
 - The roadmap is a plan, not a contract; reorder by editing this table (and `docs/status.md`), not by silently skipping numbers.
 - Privacy policy changes are listed in release notes (the policy promises this).

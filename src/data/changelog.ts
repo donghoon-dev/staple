@@ -14,6 +14,18 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.3.0",
+    date: "2026-11-29",
+    title: "Add many, review later",
+    items: [
+      "Add several photos at once, or shoot one after another. Labeling runs in the background, so you can keep adding or leave the screen.",
+      "Closet shows a Needs review row. Tap a labeled photo to check its tags, save it, re-label it with a note, or discard it.",
+      "A notice pops up when labels are ready, with a shortcut to review them.",
+      "Labeling is much faster (a few seconds instead of about 30).",
+      "Privacy policy updated: photos are stored when uploaded, before you review them.",
+    ],
+  },
+  {
     version: "0.2.0",
     date: "2026-11-29",
     title: "Your closet, saved",

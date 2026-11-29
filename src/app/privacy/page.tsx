@@ -42,8 +42,9 @@ export default function PrivacyPage() {
             </li>
           </ul>
           <p>
-            A photo is stored only when you tap Save to closet, as a resized copy (longest edge 1280px). The original
-            stays on your phone. Photos you label but don&apos;t save are processed once and discarded.
+            Photos are stored as a resized copy (longest edge 1280px) as soon as you upload them on Add, so they can be
+            labeled in the background; the original stays on your phone. A photo you discard during review is deleted
+            with its tags.
           </p>
         </Section>
 

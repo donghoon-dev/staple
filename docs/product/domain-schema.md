@@ -30,3 +30,7 @@ Source of truth: [`src/domain/schemas.ts`](../../src/domain/schemas.ts) (Zod 4).
 - Season by month (northern hemisphere): Mar–May spring, Jun–Aug summer, Sep–Nov fall, Dec–Feb winter.
 - Gap report: Tier 1 slots ordered missing-in-season → missing-off-season → owned; archived garments ignored.
 - Duplicate risk: ≥2 active garments in the same slot with the same normalized primary color; `M-TOP-01` / `W-TOP-01` exempt. (Color "family" is approximated by exact primary color for now.)
+
+## Drafts (ADR 0011)
+
+- **GarmentDraft** (`src/server/rows.ts`, table `garment_drafts`): `id` (becomes the garment id), `imagePath`, `memo`, `status` (`queued` → `labeling` → `ready` | `failed`), `label` (GarmentLabel or null), `provider`, `error`, `attempts`, `createdAt`. Drafts never feed Closet, Gap & Guide or prompts until confirmed.

@@ -2,6 +2,16 @@
 
 User-facing release notes. The in-app copy lives in `src/data/changelog.ts` and must match this file and `package.json` (`npm test` checks it). Versioning rules: [ADR 0009](docs/adr/0009-versioning-and-roadmap.md).
 
+## v0.3.0 (2026-11-29)
+
+Add many, review later.
+
+- Add several photos at once, or shoot one after another. Labeling runs in the background, so you can keep adding or leave the screen.
+- Closet shows a Needs review row. Tap a labeled photo to check its tags, save it, re-label it with a note, or discard it.
+- A notice pops up when labels are ready, with a shortcut to review them.
+- Labeling is much faster (a few seconds instead of about 30).
+- Privacy policy updated: photos are stored when uploaded, before you review them.
+
 ## v0.2.0 (2026-11-29)
 
 Your closet, saved.
