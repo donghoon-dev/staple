@@ -48,7 +48,7 @@
 1. ~~`GEMINI_API_KEY`~~ ✅ in `.env.local` (AI Studio project `staple`, key `staple-local`).
 2. **Move the `staple` AI Studio project to the paid tier** before sending real photos/body data: claim the Google AI Pro $10/month Cloud credit (Google Developer Program), link the billing account to project `staple`, set a budget alert. Free-tier prompts may be used by Google to improve products.
 3. ~~Vercel~~ ✅ deployed ([ADR 0007](adr/0007-vercel-hosting.md)). Env var changes need a **Redeploy** to take effect. `GEMINI_API_KEY` is set for Production and Preview.
-4. ~~Supabase + Google sign-in~~ ✅ console setup done ([ADR 0008](adr/0008-supabase-google-auth.md)): project `staple` (ref `wazkqsglzhjnktwnaidu`, Seoul), Google provider enabled, URL config set, `NEXT_PUBLIC_SUPABASE_*` in `.env.local` and Vercel (all environments). Google consent screen is in **Testing** (owner is the only test user).
+4. ~~Supabase + Google sign-in~~ ✅ console setup done ([ADR 0008](adr/0008-supabase-google-auth.md)): project `staple` (ref `wazkqsglzhjnktwnaidu`, Seoul), Google provider enabled, URL config set, `NEXT_PUBLIC_SUPABASE_*` in `.env.local` and Vercel (all environments). Google consent screen is **In production** (Branding: home `https://staple-rose.vercel.app`, privacy `/privacy`, authorized domains `staple-rose.vercel.app` + Supabase ref domain), so any Google account can sign in.
 5. **Open Decision #5** in [README.md](README.md#open-decisions): image storage pipeline (recommended: client resize + private Storage bucket).
 
 ---

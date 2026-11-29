@@ -24,7 +24,7 @@ Step 4 persists profiles, garments and purchase checks in Supabase with `user_id
 
 ## Consequences
 
-- The Google consent screen is in **Testing** with the owner as the only test user. Anyone else needs to be added as a test user, or the app must be published ("In production"; basic scopes need no verification). Publishing requires Branding to be complete (e.g. a privacy policy URL).
+- The Google consent screen was published **In production** on 2026-11-29 (basic scopes, so no verification). Branding: home page `https://staple-rose.vercel.app`, privacy policy `https://staple-rose.vercel.app/privacy`, authorized domains `staple-rose.vercel.app` and `wazkqsglzhjnktwnaidu.supabase.co`. Adding a logo or sensitive scopes would trigger Google verification.
 - The Email provider is still enabled by Supabase default. The UI exposes only Google; disable Email in Supabase if unused sign-ups become a concern.
 - Vercel preview URLs are not in the redirect allow-list, so OAuth on previews falls back to the Site URL. Add a preview wildcard if preview logins are needed.
 - To check on a real device: Google sign-in from the home-screen PWA on iOS must return into the PWA, not into Safari (same open question as hankkeut ADR 0008). If it fails, add email one-time-code login as a fallback.

@@ -13,3 +13,4 @@
 - Created Supabase project `staple` (Seoul) and Google OAuth client `staple-supabase`; enabled the Google provider and URL config.
 - Decided login is required, Google only (ADR 0008). Public Supabase values in `.env.local` and Vercel.
 - Shipped v0.1.0 polish: `/privacy`, in-app release notes (`/changelog`, ADR 0009 milestone SemVer + roadmap to 1.0), small-screen layout fixes.
+- Deployed v0.1.0 (`/privacy`, `/changelog` live), filled Google Branding and published the OAuth consent screen to production; Supabase public env vars saved in Vercel.
