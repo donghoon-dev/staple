@@ -4,19 +4,23 @@ import "server-only";
  * Uses constrained JSON decoding (`responseJsonSchema`) and still re-validates every
  * response with the domain Zod schemas via `./output`.
  */
+import type { EssentialSlotId } from "@/data/essentials-matrix";
 import type { Gender } from "@/domain/schemas";
 import {
   garmentLabelJsonSchema,
   parseGarmentLabel,
   parsePurchaseAnalysis,
+  parseRecommendationPlan,
   purchaseAnalysisJsonSchema,
+  recommendationPlanJsonSchema,
 } from "./output";
-import { analyzePurchasePrompt, labelGarmentPrompt } from "./prompts";
+import { analyzePurchasePrompt, labelGarmentPrompt, recommendEssentialsPrompt } from "./prompts";
 import {
   AIError,
   type AIImage,
   type AnalyzePurchaseInput,
   type LabelGarmentInput,
+  type RecommendEssentialsInput,
   type WardrobeAIProvider,
 } from "./provider";
 
@@ -64,18 +68,31 @@ export class GeminiProvider implements WardrobeAIProvider {
     return parsePurchaseAnalysis(text, gender, new Set(closet.map((g) => g.id)));
   }
 
+  async recommendEssentials({ profile, closet, season, candidates, locale }: RecommendEssentialsInput) {
+    if (candidates.length === 0) {
+      throw new AIError("invalid_input", "No missing essential slots to recommend");
+    }
+    const slotIds = candidates.map((c) => c.slotId) as [EssentialSlotId, ...EssentialSlotId[]];
+    const { system, user } = recommendEssentialsPrompt({ profile, closet, season, candidates, locale });
+    const text = await this.generate(system, user, undefined, recommendationPlanJsonSchema(slotIds));
+    return parseRecommendationPlan(text, slotIds, new Set(closet.map((g) => g.id)));
+  }
+
   private async generate(
     system: string,
     user: string,
-    image: AIImage,
+    image: AIImage | undefined,
     jsonSchema: Record<string, unknown>,
   ): Promise<string> {
+    const parts = image
+      ? [{ inlineData: { mimeType: image.mimeType, data: image.base64 } }, { text: user }]
+      : [{ text: user }];
     const payload = JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
       contents: [
         {
           role: "user",
-          parts: [{ inlineData: { mimeType: image.mimeType, data: image.base64 } }, { text: user }],
+          parts,
         },
       ],
       generationConfig: {

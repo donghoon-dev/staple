@@ -1,9 +1,34 @@
 import { describe, expect, it } from "vitest";
-import { buildGapReport, isDuplicateRisk, seasonForDate } from "./gaps";
+import { getSlotsFor } from "@/data/essentials-matrix";
+import {
+  buildGapReport,
+  isDuplicateRisk,
+  rankRecommendationCandidates,
+  recommendationStateKey,
+  seasonForDate,
+} from "./gaps";
 import { GarmentLabelSchema } from "./schemas";
 
-const g = (essentialSlotId: string | null, primary: string, archivedAt: string | null = null) =>
-  ({ essentialSlotId, archivedAt, colors: { primary, secondary: [], tone: "dark_neutral" } }) as never;
+const g = (
+  essentialSlotId: string | null,
+  primary: string,
+  archivedAt: string | null = null,
+  extra: Record<string, unknown> = {},
+) =>
+  ({
+    id: `00000000-0000-4000-8000-${String(Math.random()).slice(2, 14).padEnd(12, "0")}`,
+    title: `${primary} piece`,
+    categoryMajor: "tops",
+    essentialSlotId,
+    archivedAt,
+    colors: { primary, secondary: [], tone: "dark_neutral" },
+    material: "cotton",
+    weightLevel: "mid",
+    seasons: ["spring", "fall", "winter"],
+    fit: "regular",
+    role: "staple",
+    ...extra,
+  }) as never;
 
 describe("seasonForDate", () => {
   it("maps months to northern-hemisphere seasons", () => {
@@ -27,6 +52,91 @@ describe("buildGapReport", () => {
   it("ignores archived garments", () => {
     const report = buildGapReport("female", [g("W-OUT-03", "camel", "2026-01-01T00:00:00Z")], "winter");
     expect(report.tier1Filled).toBe(0);
+    expect(report.tier2Total).toBe(9);
+  });
+});
+
+describe("rankRecommendationCandidates", () => {
+  it("prioritizes missing bottoms when closet is tops-heavy", () => {
+    const topsOnly = [
+      g("M-TOP-01", "white", null, { categoryMajor: "tops" }),
+      g("M-TOP-02", "charcoal", null, { categoryMajor: "tops" }),
+      g("M-TOP-03", "light blue", null, { categoryMajor: "tops" }),
+      g("M-TOP-04", "navy", null, { categoryMajor: "tops" }),
+      g("M-TOP-05", "grey", null, { categoryMajor: "tops" }),
+    ];
+    const ranked = rankRecommendationCandidates({
+      gender: "male",
+      lifestyle: "smart_casual",
+      garments: topsOnly,
+      season: "winter",
+      limit: 4,
+    });
+    expect(ranked).toHaveLength(4);
+    expect(ranked.some((c) => c.slot.category === "bottoms")).toBe(true);
+    expect(ranked[0].reasons).toContain("in_season");
+    expect(ranked[0].reasons).toContain("category_gap");
+    expect(ranked[0].compatibleOwnedCount).toBeGreaterThan(0);
+  });
+
+  it("applies lifestyle affinity and caps single-category saturation", () => {
+    const formal = rankRecommendationCandidates({
+      gender: "male",
+      lifestyle: "business_formal",
+      garments: [],
+      season: "winter",
+      limit: 4,
+    });
+    const catCounts = new Map<string, number>();
+    for (const c of formal) catCounts.set(c.slot.category, (catCounts.get(c.slot.category) ?? 0) + 1);
+    expect(Math.max(...catCounts.values())).toBeLessThanOrEqual(2);
+    expect(formal.some((c) => c.slot.id === "M-BOT-04" || c.slot.id === "M-OUT-03")).toBe(true);
+  });
+
+  it("returns empty list when all Tier 1 and Tier 2 slots are owned", () => {
+    const allOwned = getSlotsFor("male").map((s) =>
+      g(s.id, "navy", null, { categoryMajor: s.category }),
+    );
+    const ranked = rankRecommendationCandidates({
+      gender: "male",
+      lifestyle: "smart_casual",
+      garments: allOwned,
+      season: "winter",
+    });
+    expect(ranked).toEqual([]);
+  });
+});
+
+describe("recommendationStateKey", () => {
+  const baseProfile = {
+    gender: "male" as const,
+    heightCm: 178,
+    weightKg: 72,
+    bodyTraits: {},
+    lifestyle: "smart_casual" as const,
+    avoidNotes: "",
+  };
+
+  it("is deterministic across garment order and changes on state updates", () => {
+    const a = g("M-TOP-01", "white", null, { id: "11111111-1111-4111-8111-111111111111" });
+    const b = g("M-BOT-04", "black", null, { id: "22222222-2222-4222-8222-222222222222", categoryMajor: "bottoms" });
+    const archived = g("M-OUT-03", "navy", "2026-01-01T00:00:00Z", { id: "33333333-3333-4333-8333-333333333333" });
+
+    const k1 = recommendationStateKey({ profile: baseProfile, garments: [a, b], season: "winter", locale: "ko" });
+    const k2 = recommendationStateKey({ profile: baseProfile, garments: [b, a, archived], season: "winter", locale: "ko" });
+    const kSeason = recommendationStateKey({ profile: baseProfile, garments: [a, b], season: "summer", locale: "ko" });
+    const kLocale = recommendationStateKey({ profile: baseProfile, garments: [a, b], season: "winter", locale: "en" });
+    const kProfile = recommendationStateKey({
+      profile: { ...baseProfile, avoidNotes: "wool" },
+      garments: [a, b],
+      season: "winter",
+      locale: "ko",
+    });
+
+    expect(k1).toBe(k2);
+    expect(k1).not.toBe(kSeason);
+    expect(k1).not.toBe(kLocale);
+    expect(k1).not.toBe(kProfile);
   });
 });
 

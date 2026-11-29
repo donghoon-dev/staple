@@ -2,8 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { PhotoCapture } from "@/components/photo-capture";
+import { getSlot, type EssentialSlotId } from "@/data/essentials-matrix";
+import { slotText } from "@/data/essentials-matrix.ko";
 import type { FinalAction, Gender } from "@/domain/schemas";
-import { useT } from "@/i18n/client";
+import { useLocale, useT } from "@/i18n/client";
 import { downscaleForAI } from "@/lib/downscale-image";
 import { analyzePurchaseAction } from "@/server/check-actions";
 import {
@@ -25,22 +27,32 @@ export function BuyOrPass({
   closetIndex,
   ownedSlotCounts,
   initialChecks,
+  initialNote,
+  initialSlotId,
 }: {
   gender: Gender;
   closetCount: number;
   closetIndex: Record<string, ClosetThumb>;
   ownedSlotCounts: Record<string, number>;
   initialChecks: CheckWithUrl[];
+  initialNote?: string;
+  initialSlotId?: EssentialSlotId | null;
 }) {
   const t = useT();
+  const locale = useLocale();
   const C = t.check;
   const [checks, setChecks] = useState<CheckWithUrl[]>(initialChecks);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [memo, setMemo] = useState("");
+  const [memo, setMemo] = useState(initialNote ?? "");
+  const [prefillSlotId, setPrefillSlotId] = useState<EssentialSlotId | null>(
+    initialNote ? (initialSlotId ?? null) : null,
+  );
   const [captureKey, setCaptureKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [analyzing, startTransition] = useTransition();
+
+  const prefillSlot = prefillSlotId ? getSlot(prefillSlotId) : null;
 
   const selected = selectedId ? (checks.find((c) => c.check.id === selectedId) ?? null) : null;
 
@@ -71,6 +83,7 @@ export function BuyOrPass({
         setSelectedId(res.check.id);
         setFile(null);
         setMemo("");
+        setPrefillSlotId(null);
         setCaptureKey((k) => k + 1);
         window.scrollTo({ top: 0, behavior: "smooth" });
       } catch (err) {
@@ -107,6 +120,27 @@ export function BuyOrPass({
 
   return (
     <div className="space-y-6">
+      {prefillSlot && (
+        <div className="flex items-start justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3">
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium text-muted">{C.prefillLabel}</p>
+            <p className="mt-0.5 truncate text-sm font-medium">
+              {slotText(prefillSlot, locale).item} · <span className="font-mono text-xs text-muted">{prefillSlot.id}</span>
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setPrefillSlotId(null);
+              setMemo("");
+            }}
+            className="min-h-8 shrink-0 rounded-full border border-border px-2.5 text-xs text-muted active:opacity-80"
+          >
+            {C.prefillClear}
+          </button>
+        </div>
+      )}
+
       <form onSubmit={handleSubmit} className="space-y-4">
         <PhotoCapture
           key={captureKey}

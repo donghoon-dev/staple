@@ -7,9 +7,12 @@ import { getSlot, getSlotsFor, type EssentialSlotId } from "@/data/essentials-ma
 import {
   GarmentLabelSchema,
   PurchaseAnalysisSchema,
+  RecommendationItemSchema,
+  RecommendationPlanSchema,
   type Gender,
   type GarmentLabel,
   type PurchaseAnalysis,
+  type RecommendationPlan,
 } from "@/domain/schemas";
 import { AIError } from "./provider";
 
@@ -85,4 +88,43 @@ export function garmentLabelJsonSchema(gender: Gender): Record<string, unknown> 
 
 export function purchaseAnalysisJsonSchema(gender: Gender): Record<string, unknown> {
   return toProviderJsonSchema(PurchaseAnalysisSchema.extend({ candidate: labelSchemaFor(gender) }));
+}
+
+/** Validate a recommendation plan, keeping only requested slots (deduped) and real closet garment IDs. */
+export function parseRecommendationPlan(
+  text: string,
+  allowedSlotIds: readonly EssentialSlotId[],
+  closetIds: ReadonlySet<string>,
+): RecommendationPlan {
+  const plan = parseModelJson(text, RecommendationPlanSchema);
+  const allowed = new Set<string>(allowedSlotIds);
+  const seen = new Set<string>();
+  const items = [];
+  for (const item of plan.items) {
+    if (!allowed.has(item.slotId) || seen.has(item.slotId)) continue;
+    seen.add(item.slotId);
+    items.push({
+      ...item,
+      outfitPairings: item.outfitPairings
+        .map((p) => ({ ...p, garmentIds: p.garmentIds.filter((id) => closetIds.has(id)) }))
+        .filter((p) => p.garmentIds.length > 0),
+    });
+  }
+  if (items.length === 0) {
+    throw new AIError("invalid_output", "Model returned no matching recommendation slots");
+  }
+  return { summary: plan.summary, items };
+}
+
+export function recommendationPlanJsonSchema(
+  candidateSlotIds: readonly [EssentialSlotId, ...EssentialSlotId[]],
+): Record<string, unknown> {
+  const itemSchema = RecommendationItemSchema.extend({
+    slotId: z.enum(candidateSlotIds),
+  });
+  return toProviderJsonSchema(
+    RecommendationPlanSchema.extend({
+      items: z.array(itemSchema).min(1).max(candidateSlotIds.length),
+    }),
+  );
 }

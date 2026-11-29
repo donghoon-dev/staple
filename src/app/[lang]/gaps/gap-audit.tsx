@@ -1,13 +1,20 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import type { Gender, Season } from "@/data/essentials-matrix";
-import type { Garment } from "@/domain/schemas";
-import { SEASONS } from "@/data/essentials-matrix";
-import { buildGapReport, seasonForDate } from "@/domain/gaps";
+import type { ClosetThumb } from "@/app/[lang]/check/check-result";
 import { Segmented } from "@/components/segmented";
+import { SEASONS, type Season } from "@/data/essentials-matrix";
 import { colorName, slotText } from "@/data/essentials-matrix.ko";
+import {
+  buildGapReport,
+  rankRecommendationCandidates,
+  recommendationStateKey,
+  seasonForDate,
+  type SlotStatus,
+} from "@/domain/gaps";
+import type { Garment, Profile } from "@/domain/schemas";
 import { useLocale, useT } from "@/i18n/client";
+import { RecommendationsSection } from "./recommendations-section";
 
 const noopSubscribe = () => () => {};
 
@@ -20,10 +27,21 @@ function useCurrentSeason(): Season | null {
   );
 }
 
-export function GapAudit({ gender, garments }: { gender: Gender; garments: Garment[] }) {
+export function GapAudit({
+  userId,
+  profile,
+  garments,
+  closetIndex,
+}: {
+  userId: string;
+  profile: Profile;
+  garments: Garment[];
+  closetIndex: Record<string, ClosetThumb>;
+}) {
   const t = useT();
   const locale = useLocale();
   const [seasonOverride, setSeasonOverride] = useState<Season | null>(null);
+  const [showTier2, setShowTier2] = useState(false);
   const currentSeason = useCurrentSeason();
   const season = seasonOverride ?? currentSeason;
 
@@ -31,7 +49,15 @@ export function GapAudit({ gender, garments }: { gender: Gender; garments: Garme
     return <div className="h-64 animate-pulse rounded-2xl bg-surface" />;
   }
 
-  const report = buildGapReport(gender, garments, season);
+  const report = buildGapReport(profile.gender, garments, season);
+  const candidates = rankRecommendationCandidates({
+    gender: profile.gender,
+    lifestyle: profile.lifestyle,
+    garments,
+    season,
+    limit: 4,
+  });
+  const stateKey = recommendationStateKey({ profile, garments, season, locale });
   const pct = Math.round((report.tier1Filled / report.tier1Total) * 100);
 
   return (
@@ -43,6 +69,15 @@ export function GapAudit({ gender, garments }: { gender: Gender; garments: Garme
           onChange={setSeasonOverride}
         />
       </div>
+
+      <RecommendationsSection
+        key={`${season}:${locale}`}
+        userId={userId}
+        season={season}
+        stateKey={stateKey}
+        candidates={candidates}
+        closetIndex={closetIndex}
+      />
 
       <section className="rounded-2xl border border-border bg-surface p-5">
         <div className="flex items-baseline justify-between">
@@ -59,10 +94,36 @@ export function GapAudit({ gender, garments }: { gender: Gender; garments: Garme
         </p>
       </section>
 
-      <ol className="space-y-2">
-        {report.tier1.map(({ slot, ownedCount, inSeason }) => {
-          const text = slotText(slot, locale);
-          return (
+      <SlotChecklist items={report.tier1} />
+
+      <section className="space-y-3">
+        <button
+          type="button"
+          onClick={() => setShowTier2((prev) => !prev)}
+          className="flex min-h-11 w-full items-center justify-between rounded-2xl border border-border bg-surface px-4 py-3 text-left active:opacity-80"
+        >
+          <div>
+            <p className="text-sm font-medium">{t.gaps.tier2}</p>
+            <p className="text-xs text-muted">{t.gaps.tier2Summary(report.tier2Filled, report.tier2Total)}</p>
+          </div>
+          <span className="text-xs font-medium text-muted">
+            {showTier2 ? t.gaps.hideTier2 : t.gaps.showTier2}
+          </span>
+        </button>
+        {showTier2 && <SlotChecklist items={report.tier2} />}
+      </section>
+    </div>
+  );
+}
+
+function SlotChecklist({ items }: { items: SlotStatus[] }) {
+  const t = useT();
+  const locale = useLocale();
+  return (
+    <ol className="space-y-2">
+      {items.map(({ slot, ownedCount, inSeason }) => {
+        const text = slotText(slot, locale);
+        return (
           <li key={slot.id} className="rounded-xl border border-border bg-surface px-4 py-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
@@ -85,9 +146,8 @@ export function GapAudit({ gender, garments }: { gender: Gender; garments: Garme
             </div>
             <p className="mt-1.5 font-mono text-[10px] text-muted">{slot.id}</p>
           </li>
-          );
-        })}
-      </ol>
-    </div>
+        );
+      })}
+    </ol>
   );
 }

@@ -6,8 +6,10 @@ import {
   parseGarmentLabel,
   parseModelJson,
   parsePurchaseAnalysis,
+  parseRecommendationPlan,
+  recommendationPlanJsonSchema,
 } from "./output";
-import { analyzePurchasePrompt, labelGarmentPrompt, matrixDigest } from "./prompts";
+import { analyzePurchasePrompt, labelGarmentPrompt, matrixDigest, recommendEssentialsPrompt } from "./prompts";
 import { AIError } from "./provider";
 import { toClosetSnapshot } from "./snapshot";
 import { GarmentLabelSchema } from "@/domain/schemas";
@@ -108,6 +110,47 @@ describe("model output parsing", () => {
     expect(json).not.toContain("M-OUT-01");
     expect(json).not.toContain("$schema");
   });
+
+  it("sanitizes recommendation plans to requested slots and real closet garment IDs", () => {
+    const text = JSON.stringify({
+      summary: "Focus on winter outerwear.",
+      items: [
+        {
+          slotId: "M-OUT-03",
+          headline: "Charcoal wool coat",
+          whyNow: "Missing winter anchor",
+          fitSpec: "Regular shoulder",
+          fabricSpec: "80%+ wool melton",
+          colorSpec: "Charcoal",
+          checkHint: "Charcoal wool balmacaan coat",
+          outfitPairings: [
+            { garmentIds: [ID_A, ID_B], description: "With trousers" },
+            { garmentIds: [ID_B], description: "Hallucinated only" },
+          ],
+        },
+        {
+          slotId: "M-TOP-01",
+          headline: "Unrequested slot",
+          whyNow: "Should be dropped",
+          fitSpec: "Regular",
+          fabricSpec: "Cotton",
+          colorSpec: "White",
+          checkHint: "White tee",
+          outfitPairings: [],
+        },
+      ],
+    });
+    const plan = parseRecommendationPlan(text, ["M-OUT-03"], new Set([ID_A]));
+    expect(plan.items).toHaveLength(1);
+    expect(plan.items[0].slotId).toBe("M-OUT-03");
+    expect(plan.items[0].outfitPairings).toEqual([{ garmentIds: [ID_A], description: "With trousers" }]);
+
+    const schemaJson = JSON.stringify(recommendationPlanJsonSchema(["M-OUT-03", "M-BOT-04"]));
+    expect(schemaJson).toContain("M-OUT-03");
+    expect(schemaJson).toContain("M-BOT-04");
+    expect(schemaJson).not.toContain("M-TOP-01");
+    expect(schemaJson).not.toContain("$schema");
+  });
 });
 
 describe("prompts", () => {
@@ -132,6 +175,24 @@ describe("prompts", () => {
     };
     expect(analyzePurchasePrompt({ profile, closet: [], locale: "ko" }).system).toContain("concise Korean");
     expect(analyzePurchasePrompt({ profile, closet: [] }).system).not.toContain("Korean");
+
+    const recKo = recommendEssentialsPrompt({
+      profile,
+      closet: [],
+      season: "winter",
+      candidates: [{ slotId: "M-OUT-03", reasons: ["tier1_foundation", "in_season"], compatibleOwnedCount: 2 }],
+      locale: "ko",
+    });
+    expect(recKo.system).toContain("M-OUT-03");
+    expect(recKo.system).toContain("practical Korean");
+    expect(
+      recommendEssentialsPrompt({
+        profile,
+        closet: [],
+        season: "winter",
+        candidates: [{ slotId: "M-OUT-03", reasons: ["in_season"], compatibleOwnedCount: 0 }],
+      }).system,
+    ).not.toContain("Korean");
   });
 });
 
@@ -167,5 +228,32 @@ describe("MockProvider", () => {
     expect(analysis.overlaps.map((o) => o.garmentId)).toEqual([ID_A]);
     expect(analysis.outfitPairings[0]?.garmentIds).toEqual([ID_B]);
     expect(analysis.verdictReason).toContain("이미 옷장에 있어요");
+  });
+
+  it("generates schema-valid recommendations with closet pairings", async () => {
+    const p = new MockProvider();
+    const closet = toClosetSnapshot([
+      garment({
+        id: ID_B,
+        title: "차콜 울 슬랙스",
+        categoryMajor: "bottoms",
+        categoryMinor: "trousers",
+        essentialSlotId: "M-BOT-04",
+        colors: { primary: "charcoal", secondary: [], tone: "dark_neutral" },
+      }),
+    ]);
+    const plan = await p.recommendEssentials({
+      profile: { gender: "male", heightCm: 178, weightKg: 72, bodyTraits: {}, lifestyle: "smart_casual" },
+      closet,
+      season: "winter",
+      candidates: [
+        { slotId: "M-OUT-03", reasons: ["tier1_foundation", "in_season"], compatibleOwnedCount: 1 },
+      ],
+      locale: "ko",
+    });
+    expect(plan.items).toHaveLength(1);
+    expect(plan.items[0].slotId).toBe("M-OUT-03");
+    expect(plan.items[0].outfitPairings[0]?.garmentIds).toEqual([ID_B]);
+    expect(plan.summary).toContain("178cm");
   });
 });

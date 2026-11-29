@@ -117,6 +117,26 @@ export const PurchaseCheckSchema = z.object({
   createdAt: z.iso.datetime({ offset: true }),
 });
 
+// ───────────── F4 · Personalized Recommendations ─────────────
+export const RecommendationItemSchema = z.object({
+  slotId: EssentialSlotIdSchema,
+  headline: z.string().min(1).max(120),
+  whyNow: z.string().min(1).max(400),
+  fitSpec: z.string().min(1).max(300),
+  fabricSpec: z.string().min(1).max(300),
+  colorSpec: z.string().min(1).max(200),
+  /** Short shopping/spec hint used to pre-fill /check note. */
+  checkHint: z.string().min(1).max(200),
+  outfitPairings: z
+    .array(z.object({ garmentIds: z.array(z.uuid()).min(1), description: z.string().min(1) }))
+    .max(3),
+});
+
+export const RecommendationPlanSchema = z.object({
+  summary: z.string().min(1).max(400),
+  items: z.array(RecommendationItemSchema).min(1).max(5),
+});
+
 // ───────────── Types ─────────────
 export type Gender = z.infer<typeof GenderSchema>;
 export type CategoryMajor = z.infer<typeof CategoryMajorSchema>;
@@ -135,3 +155,5 @@ export type PurchaseVerdict = z.infer<typeof PurchaseVerdictSchema>;
 export type FinalAction = z.infer<typeof FinalActionSchema>;
 export type PurchaseAnalysis = z.infer<typeof PurchaseAnalysisSchema>;
 export type PurchaseCheck = z.infer<typeof PurchaseCheckSchema>;
+export type RecommendationItem = z.infer<typeof RecommendationItemSchema>;
+export type RecommendationPlan = z.infer<typeof RecommendationPlanSchema>;
