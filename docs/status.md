@@ -45,7 +45,8 @@
 - `/add` verified end-to-end in a desktop browser with the mock provider **and with real Gemini** (`.env.local` key; synthetic navy tee → "Plain Navy Crewneck T-Shirt", `M-TOP-01`, served by `gemini-3.5-flash` after `3.8-flash` was overloaded, ~30s).
 - Free-tier Gemini is flaky right now (2.5-flash retired for new users; 3.8/3.7-flash 503 or hang; 3.5-flash-lite consistently ~1s). See ADR 0006 consequences.
 - **Production**: https://staple-rose.vercel.app (Vercel project `staple`, team "donghoon's projects", Hobby; auto-deploys `main`). `GEMINI_API_KEY` set as a Secret env var. `/add` verified on production with real Gemini (~34s: `3.8-flash` failed, served by `3.5-flash`).
-- **v0.2.0 locally**: signed-out redirect to `/sign-in` and the Google redirect (to the Supabase callback, `redirect_to` localhost) verified; signed-in flows (profile save, add → save, closet, delete) still to verify with the owner signed in.
+- **v0.2.0 locally** ✅ with the owner signed in (Chrome, localhost): Google sign-in → `/closet`, profile save with `?next=/add`, add → Gemini label → save → grid with signed photo, Gap & Guide shows Owned ×1, detail page, delete removes the row and the storage object. Not yet on production or a phone.
+- Supabase server client calls `connection()` first: auth-js reads `Date.now()`, which Cache Components rejects during prerender.
 - **Not yet verified**: real garment photos (prompt quality), real-phone camera/HEIC + home-screen install.
 - Builds need network for `next/font/google` (Geist). Run `npm run dev` via `.claude/launch.json` (`dev`).
 
