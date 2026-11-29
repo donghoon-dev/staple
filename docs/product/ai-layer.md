@@ -19,7 +19,7 @@ Implements [ADR 0004](../adr/0004-gemini-api-and-full-wardrobe-context.md) and [
 | Env | Effect |
 |---|---|
 | `AI_PROVIDER=mock` | Always use `MockProvider` |
-| `GEMINI_API_KEY` set | `GeminiProvider` over `GEMINI_MODEL` — comma-separated fallback list (default `gemini-3.8-flash,gemini-3.5-flash,gemini-3.5-flash-lite`) |
+| `GEMINI_API_KEY` set | `GeminiProvider` over `GEMINI_MODEL` — comma-separated fallback list (default `gemini-3.5-flash-lite,gemini-3.5-flash,gemini-3.8-flash`) |
 | no key, `NODE_ENV≠production` | `MockProvider` (UI shows a "Mock AI" banner) |
 | no key, production | `AIError("config")` |
 

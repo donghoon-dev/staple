@@ -10,7 +10,8 @@ import { GeminiProvider } from "./gemini";
 import { MockProvider } from "./mock";
 import { AIError, type WardrobeAIProvider } from "./provider";
 
-export const DEFAULT_GEMINI_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"] as const;
+/** Lite first: ~1s and reliable on the free tier; the larger Flash models were 503/timeouts (ADR 0006). */
+export const DEFAULT_GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash"] as const;
 
 export function parseModelList(value: string | undefined): string[] {
   const list = (value ?? "").split(",").map((m) => m.trim()).filter(Boolean);
