@@ -15,7 +15,7 @@ export default function ClosetPage() {
         description="Everything you own, labeled and mapped to timeless staple slots."
       />
 
-      <div className="-mx-5 mb-6 flex gap-2 overflow-x-auto px-5 pb-1">
+      <div className="no-scrollbar -mx-5 mb-6 flex gap-2 overflow-x-auto px-5 pb-1">
         {FILTERS.map((f, i) => (
           <span
             key={f}

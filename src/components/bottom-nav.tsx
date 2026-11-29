@@ -113,7 +113,7 @@ export function BottomNav() {
                 }`}
               >
                 {item.icon}
-                <span className="leading-none">{item.label}</span>
+                <span className="whitespace-nowrap leading-none">{item.label}</span>
               </Link>
             </li>
           );

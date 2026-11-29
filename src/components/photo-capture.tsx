@@ -33,10 +33,10 @@ export function PhotoCapture({
 
   return (
     <div className="space-y-3">
-      <div className="relative flex aspect-[4/5] w-full items-center justify-center overflow-hidden rounded-2xl border border-dashed border-border bg-surface">
+      <div className="relative flex aspect-[4/3] max-h-[50dvh] w-full items-center justify-center overflow-hidden rounded-2xl border border-dashed border-border bg-surface">
         {previewUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- local blob preview
-          <img src={previewUrl} alt="Selected garment preview" className="size-full object-cover" />
+          <img src={previewUrl} alt="Selected garment preview" className="size-full object-contain" />
         ) : (
           <p className="px-8 text-center text-sm text-muted">
             {hint ?? "Lay the garment flat or hang it against a plain wall in good light."}

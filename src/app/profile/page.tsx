@@ -22,7 +22,7 @@ export default function ProfilePage() {
       <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
         {FIELDS.map((f) => (
           <li key={f.label} className="flex min-h-14 items-center justify-between gap-4 px-4 py-3">
-            <span className="text-sm font-medium">{f.label}</span>
+            <span className="shrink-0 text-sm font-medium">{f.label}</span>
             <span className="text-right text-sm text-muted">{f.value}</span>
           </li>
         ))}

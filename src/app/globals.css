@@ -37,10 +37,20 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* No double-tap zoom delay on taps. */
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
 body {
   font-family: var(--font-sans), system-ui, sans-serif;
   overscroll-behavior-y: none;
+}
+
+/* Horizontal chip rows scroll by swipe; the bar is noise on touch screens. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
