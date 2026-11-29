@@ -16,6 +16,24 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.5.2",
+    date: "2026-11-30",
+    title: "Photo crop, price & purchase date",
+    items: [
+      "Crop photos right inside Staple with corner drag handles and quick Full / Upper / Lower / Shoes presets — works on Buy or Pass, Add (Crop & add 1 photo), draft review, and already-saved garments.",
+      "Added optional Price (type an exact price or tap a quick range) and Purchase date (calendar picker) fields when reviewing or editing garments.",
+      "Closet cards now show the category name alongside the staple slot so full-body photos stay easy to tell apart in the All view.",
+    ],
+    ko: {
+      title: "사진 자르기, 가격·구매일 추가",
+      items: [
+        "앱 안에서 바로 사진을 자를 수 있어요. 모서리 드래그와 전체·상체·하체·신발 빠른 프리셋을 지원하며, 살까 말까·추가(1장 잘라서 추가)·검토 화면은 물론 이미 저장한 옷 사진도 잘라 덮어쓸 수 있어요.",
+        "옷 검토·수정 화면에 선택 항목으로 가격(정확한 금액 입력 또는 구간 칩)과 구매일(캘린더)을 추가했어요.",
+        "옷장 전체 보기에서도 헷갈리지 않도록 카드에 카테고리 이름을 함께 표시해요.",
+      ],
+    },
+  },
+  {
     version: "0.5.1",
     date: "2026-11-30",
     title: "Edit saved garments",

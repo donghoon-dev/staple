@@ -1,8 +1,8 @@
 # Current Status & Next Steps
 
 - **Last Updated**: 2026-11-30
-- **Current Version**: **v0.5.1** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); next release 0.6.0 = Personalized recommendations, 0.7.0 = Personal essentials matrix per [ADR 0014](adr/0014-recommendations-and-personal-matrix.md))
-- **Current Phase**: **Phase 1 In Progress** — Steps 1–4, background labeling (0.3.0), Korean UI (0.4.0), Buy or Pass (0.5.0), and saved-garment editing (0.5.1) done; **next: real-phone check & 0.6.0 recommendations**
+- **Current Version**: **v0.5.2** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); next release 0.6.0 = Personalized recommendations, 0.7.0 = Personal essentials matrix per [ADR 0014](adr/0014-recommendations-and-personal-matrix.md))
+- **Current Phase**: **Phase 1 In Progress** — Steps 1–4, background labeling (0.3.0), Korean UI (0.4.0), Buy or Pass (0.5.0), saved-garment editing (0.5.1), and photo crop + price/date (0.5.2) done; **next: apply v0.5.2 SQL migration in Supabase, push, real-phone check, then 0.6.0**
 
 ---
 
@@ -35,6 +35,11 @@
   - `src/app/drafts/actions.ts`: upload, status (polling + recovery kick), confirm (draft id → garment id, then next ready draft), discard, re-label with note.
   - `/add` (`add-photos.tsx`): multi-select / repeated camera shots, sequential downscale + upload. Old single-photo form and `labelGarmentAction` removed; `LabelReview` moved to `src/components/`.
   - Closet "Needs review" row (`drafts-row.tsx`), `/closet/review/[id]` (form keyed by draft id). Global `ToastHost` + `DraftWatcher` (polls every 3s only while drafts are queued/labeling, refreshes Closet, toasts ready count).
+- [x] **v0.5.2 — Photo crop, optional price & purchase date**
+  - Touch/mouse `ImageCropperModal` (`src/components/image-cropper.tsx`) + `cropImageForAI` (`src/lib/downscale-image.ts`) with corner handles, box drag, and 1-tap `Full / Upper / Lower / Shoes` presets.
+  - Wired into `/check` (`PhotoCapture` `enableCrop`), `/add` (`Crop & add 1 photo`), `/closet/review/[id]` (`replaceDraftPhotoAction`), and `/closet/[id]` (`replaceGarmentPhotoAction`, uploads to a fresh storage path to work cleanly with INSERT+DELETE RLS and bust caches, then removes the previous file).
+  - Optional `price` (free text + quick range chips) and `purchased_on` (native calendar `<input type="date">`) via `GarmentMetaFields` (`src/components/garment-meta-fields.tsx`), schema `supabase/migrations/20261130000000_garment_price_and_purchase_date.sql` (**pending SQL Editor apply before deploy**).
+  - Closet grid cards now display the category label alongside the staple slot.
 - [x] **v0.5.1 — Edit saved garments (`/closet/[id]`)**
   - Added in-place editing on `/closet/[id]` (`GarmentDetailClient` reusing `LabelReview` + note textarea) and `updateGarmentAction` (`src/app/[lang]/closet/actions.ts`, `garmentUpdateToRow` in `src/server/rows.ts`), revalidating Closet, detail, Gap & Guide, and Buy or Pass.
   - Added optional comma-separated secondary colors field to `LabelReview`.
@@ -63,7 +68,7 @@
 
 ## 2. Verification State (Resume Here)
 
-- `npm test` ✅ 41 tests (v0.5.1). `npm run lint` ✅. `npm run typecheck` ✅. `npm run build` ✅ (clean `.next`, `/ko/check`, `/en/check`, `/ko/closet/[id]` Partial Prerendered; the earlier Turbopack CSS failure only occurred from a dirty `.next` cache).
+- `npm test` ✅ 44 tests (v0.5.2). `npm run lint` ✅. `npm run typecheck` ✅. `npm run build` ✅ (clean `.next`; the earlier Turbopack CSS failure only occurred from a dirty `.next` cache).
 - **v0.5.0 locally**: unit tests (AI prompt locale, `MockProvider` overlap/pairing/Korean output, `purchase_checks` row round-trip, changelog sync), lint, typecheck, and production build all pass; signed-in end-to-end check on `/check` (real Gemini + Supabase Storage + `purchase_checks` table) pending live browser/phone test.
 - `/add` verified end-to-end in a desktop browser with the mock provider **and with real Gemini** (`.env.local` key; synthetic navy tee → "Plain Navy Crewneck T-Shirt", `M-TOP-01`, served by `gemini-3.5-flash` after `3.8-flash` was overloaded, ~30s).
 - Free-tier Gemini is flaky right now (2.5-flash retired for new users; 3.8/3.7-flash 503 or hang; 3.5-flash-lite consistently ~1s). See ADR 0006 consequences.
@@ -84,6 +89,7 @@
 3. ~~Vercel~~ ✅ deployed ([ADR 0007](adr/0007-vercel-hosting.md)). Env var changes need a **Redeploy** to take effect. `GEMINI_API_KEY` is set for Production and Preview.
 4. ~~Supabase + Google sign-in~~ ✅ console setup done ([ADR 0008](adr/0008-supabase-google-auth.md)): project `staple` (ref `wazkqsglzhjnktwnaidu`, Seoul), Google provider enabled, URL config set, `NEXT_PUBLIC_SUPABASE_*` in `.env.local` and Vercel (all environments). Google consent screen is **In production** (Branding: home `https://staple-rose.vercel.app`, privacy `/privacy`, authorized domains `staple-rose.vercel.app` + Supabase ref domain), so any Google account can sign in.
 5. ~~Open Decision #5~~ ✅ client downscale + private bucket ([ADR 0010](adr/0010-garment-image-storage.md)).
+6. **Apply v0.5.2 migration in Supabase SQL Editor** before pushing `v0.5.2`: run `supabase/migrations/20261130000000_garment_price_and_purchase_date.sql` (adds nullable `price` and `purchased_on` columns to `public.garments`).
 
 ---
 

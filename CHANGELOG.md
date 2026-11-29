@@ -2,6 +2,14 @@
 
 User-facing release notes. The in-app copy lives in `src/data/changelog.ts` and must match this file and `package.json` (`npm test` checks it). Versioning rules: [ADR 0009](docs/adr/0009-versioning-and-roadmap.md).
 
+## v0.5.2 (2026-11-30)
+
+Photo crop, price & purchase date.
+
+- Crop photos right inside Staple with corner drag handles and quick Full / Upper / Lower / Shoes presets — works on Buy or Pass, Add (Crop & add 1 photo), draft review, and already-saved garments.
+- Added optional Price (type an exact price or tap a quick range) and Purchase date (calendar picker) fields when reviewing or editing garments.
+- Closet cards now show the category name alongside the staple slot so full-body photos stay easy to tell apart in the All view.
+
 ## v0.5.1 (2026-11-30)
 
 Edit saved garments.
