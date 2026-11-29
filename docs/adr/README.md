@@ -25,3 +25,4 @@ Both engineering architecture choices and product/business decisions live here s
 | [0010](0010-garment-image-storage.md) | Garment Photos: Client Downscale + Private Supabase Storage | Engineering & Product | Accepted |
 | [0011](0011-background-labeling-queue.md) | Background Labeling with a Drafts Queue | Engineering & Product | Accepted |
 | [0012](0012-korean-first-i18n.md) | Korean-First UI with an English Switch (Cookie Locale + `[lang]` Root Segment) | Engineering & Product | Accepted |
+| [0013](0013-keep-supabase-primary-defer-drive-backup.md) | Keep Supabase as Primary Photo Storage; Defer Optional Google Drive Backup | Engineering & Product | Accepted |

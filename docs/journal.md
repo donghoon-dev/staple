@@ -21,3 +21,4 @@
 ## 2026-11-30
 
 - Owner asked about Gemini cost and photo storage. Estimated ~3 KRW per tag on the paid tier; noted free-tier limits are unpublished. Confirmed photos already go up as ≤1280px JPEGs (ADR 0010), so the urgent-looking storage issue is a measurement task, not missing code. Logged storage check, token logging and a possible Drive backup in `status.md` §4 for a later session.
+- Reviewed the owner's idea of keeping only tiny thumbnails in Supabase and linking detail views to user Google Drive files. Agreed to keep Supabase Storage as the sole primary store (with ~1024px WebP tuning available when needed) and defer **opt-in Google Drive wardrobe backup/export** (`drive.file`) to post-core backlog so OAuth refresh tokens and external-app navigation do not slow down `v0.5.0` ([ADR 0013](adr/0013-keep-supabase-primary-defer-drive-backup.md)).

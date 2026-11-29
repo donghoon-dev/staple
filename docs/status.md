@@ -1,6 +1,6 @@
 # Current Status & Next Steps
 
-- **Last Updated**: 2026-11-29
+- **Last Updated**: 2026-11-30
 - **Current Version**: **v0.4.0** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); next release 0.5.0 = Buy or Pass)
 - **Current Phase**: **Phase 1 In Progress** — Steps 1–4, background labeling (0.3.0) and Korean UI (0.4.0) done; **next: real-phone check, then wire `/check` (0.5.0)**
 
@@ -85,9 +85,9 @@
 3. **Verify 0.2.0 on production + phone**: Google sign-in from the home-screen PWA on iOS (must return into the PWA, ADR 0008), profile save, add → save → closet grid → delete.
 4. **Wire `/check`** (Buy or Pass, 0.5.0; pass the locale so verdict text is Korean) to `analyzePurchase` with `toClosetSnapshot` + `toProfileSnapshot`.
 5. Optionally add offline/service worker later.
-6. **Photo storage capacity check** (owner flagged as most urgent, 2026-11-30). Photos are already downscaled before upload (`src/lib/downscale-image.ts`, longest edge ≤1280px, JPEG ≤900 KB, ADR 0010); only that JPEG is stored in the private `garments` bucket, never the original. To do:
+6. **Photo storage capacity check & optional WebP downscale** ([ADR 0010](adr/0010-garment-image-storage.md), [ADR 0013](adr/0013-keep-supabase-primary-defer-drive-backup.md); not urgent). Photos are already downscaled before upload (`src/lib/downscale-image.ts`, longest edge ≤1280px, JPEG ≤900 KB); only that JPEG is stored in the private `garments` bucket, never the original. To do when convenient:
    - Measure real stored sizes (Supabase dashboard → Storage → `garments`, or list object sizes) and estimate how many garments fit in the free 1 GB.
-   - If it is too few, lower `AI_IMAGE_MAX_EDGE` (e.g. 1024) or the JPEG quality, or try WebP. Check that tag quality doesn't drop; Gemini sees the same blob.
+   - Switch client downscale to ~1024px WebP (~50–90 KB/photo) if tighter headroom is wanted; verify Gemini tag quality is unchanged.
    - Record the numbers here and in ADR 0010 consequences; a size change is a PATCH release.
 7. **Measure Gemini cost per tag**: log `usageMetadata` (prompt/output/thinking tokens) per labeling call in `src/ai/gemini.ts` (server log only, no photo data). Rough estimate so far: ~3k input + ~400 output tokens ≈ $0.002 (~3 KRW) per photo on the paid tier for `3.5-flash-lite` ($0.30 / $2.50 per 1M tokens). Free-tier daily limits are not published (third parties report ~500–1,500 requests/day per model); check AI Studio.
-8. **Idea, not decided: Google Drive backup.** Owner asked whether photos could go to Drive. Recommendation given: keep Supabase as primary storage and, if wanted, add a "back up / export to Drive" action later (`drive.file` scope, needs a stored refresh token). Needs an ADR before work starts.
+8. **Post-core backlog — Opt-in Google Drive wardrobe backup/export** ([ADR 0013](adr/0013-keep-supabase-primary-defer-drive-backup.md)): Supabase stays primary for all in-app views (thumbnail-only + required Drive links rejected). After core `0.5.0`/`0.6.0` milestones, add an optional Profile action to export/back up closet photos + metadata to a `Staple/` folder in Google Drive (`drive.file` scope) or a downloadable archive for permanent personal safekeeping.
