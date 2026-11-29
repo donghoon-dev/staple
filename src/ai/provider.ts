@@ -1,0 +1,50 @@
+/**
+ * Provider-agnostic AI contract (ADR 0004). Adapters (Gemini, mock, future Claude/OpenAI)
+ * implement this interface; callers never import a vendor SDK directly.
+ * Every adapter MUST validate model output with the domain Zod schemas before returning.
+ */
+import type { Gender, GarmentLabel, PurchaseAnalysis } from "@/domain/schemas";
+import type { ClosetSnapshot, ProfileSnapshot } from "./snapshot";
+
+export interface AIImage {
+  /** e.g. `image/jpeg`, `image/webp`. */
+  mimeType: string;
+  /** Base64-encoded bytes (no `data:` prefix). */
+  base64: string;
+}
+
+export interface LabelGarmentInput {
+  image: AIImage;
+  /** Optional user note ("heavy navy wool coat from last winter"). */
+  memo?: string;
+  /** Restricts which Essentials Matrix slots the model may assign. */
+  gender: Gender;
+}
+
+export interface AnalyzePurchaseInput {
+  image: AIImage;
+  memo?: string;
+  profile: ProfileSnapshot;
+  closet: ClosetSnapshot;
+}
+
+export interface WardrobeAIProvider {
+  /** Stable adapter name shown in UI/logs, e.g. `gemini:gemini-3.8-flash` or `mock`. */
+  readonly name: string;
+  labelGarment(input: LabelGarmentInput): Promise<GarmentLabel>;
+  analyzePurchase(input: AnalyzePurchaseInput): Promise<PurchaseAnalysis>;
+}
+
+export type AIErrorCode = "config" | "upstream" | "invalid_output" | "invalid_input";
+
+/** Typed error so server actions can map failures to user-facing messages. */
+export class AIError extends Error {
+  constructor(
+    readonly code: AIErrorCode,
+    message: string,
+    options?: { cause?: unknown },
+  ) {
+    super(message, options);
+    this.name = "AIError";
+  }
+}

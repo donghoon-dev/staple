@@ -18,4 +18,5 @@ Both engineering architecture choices and product/business decisions live here s
 | [0003](0003-multi-user-ready-schema.md) | Multi-User Ready Data Isolation (`user_id` + RLS) from Day 1 | Engineering & Product | Accepted |
 | [0004](0004-gemini-api-and-full-wardrobe-context.md) | Gemini API (Provider-Agnostic Adapter) & Full Wardrobe Snapshot Context | Engineering | Accepted |
 | [0005](0005-documentation-first-handoff.md) | Documentation-First Workflow & Workspace-Shared `AGENTS.md` | Engineering & Product | Accepted |
+| [0006](0006-ai-layer-implementation.md) | AI Layer Implementation: REST Gemini Adapter, Dev Mock, Schema-Gated Output | Engineering | Accepted |
 | [0007](0007-vercel-hosting.md) | Host the PWA on Vercel | Engineering | Accepted |
