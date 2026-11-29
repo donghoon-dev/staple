@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
 import { ProfileRequired } from "@/components/profile-required";
 import { getProfile } from "@/server/data";
-import { AddGarmentForm } from "./add-garment-form";
+import { AddPhotos } from "./add-photos";
 
 export const metadata: Metadata = { title: "Add Garment" };
 
@@ -13,7 +13,7 @@ export default function AddPage() {
       <PageHeader
         eyebrow="Closet ingestion"
         title="Add a garment"
-        description="One photo plus an optional note. You'll only tap to fix tags that look off."
+        description="Snap or pick as many photos as you like. Staple labels them in the background; you only fix tags that look off."
       />
       <Suspense fallback={<div className="aspect-[4/3] animate-pulse rounded-2xl bg-surface" />}>
         <AddSection />
@@ -27,5 +27,5 @@ async function AddSection() {
   if (!profile) {
     return <ProfileRequired next="/add" reason="Labels map to your Men's or Women's essentials matrix." />;
   }
-  return <AddGarmentForm gender={profile.gender} />;
+  return <AddPhotos />;
 }
