@@ -10,7 +10,7 @@ Read **[../AGENTS.md](../AGENTS.md)** (`/Users/a1234/workspace/AGENTS.md`) first
 > 1. Read `docs/status.md` first, then `docs/README.md` and `docs/adr/README.md`.
 > 2. Update `docs/` (`status.md`, `journal.md`, specs, and `docs/adr/` for technical or product/business decisions) **in the same commit** as code changes.
 > 3. Escalate non-trivial backend/security/cost decisions to the user with options + recommendation (`docs/README.md` → Open Decisions).
-> 4. Never commit secrets/API keys. Write short, one-line English commit messages with **no** `Co-Authored-By` or AI footers.
+> 4. Never commit secrets/API keys. Commit autonomously in small logical units at natural checkpoints (ask before pushing). English imperative subject; optional body of short `-` bullets with meaningful content only; **no** `Co-Authored-By` or AI footers.
 
 ---
 
