@@ -130,5 +130,6 @@ export type GarmentColors = z.infer<typeof GarmentColorsSchema>;
 export type GarmentLabel = z.infer<typeof GarmentLabelSchema>;
 export type Garment = z.infer<typeof GarmentSchema>;
 export type PurchaseVerdict = z.infer<typeof PurchaseVerdictSchema>;
+export type FinalAction = z.infer<typeof FinalActionSchema>;
 export type PurchaseAnalysis = z.infer<typeof PurchaseAnalysisSchema>;
 export type PurchaseCheck = z.infer<typeof PurchaseCheckSchema>;

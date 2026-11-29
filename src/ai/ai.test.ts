@@ -7,7 +7,7 @@ import {
   parseModelJson,
   parsePurchaseAnalysis,
 } from "./output";
-import { labelGarmentPrompt, matrixDigest } from "./prompts";
+import { analyzePurchasePrompt, labelGarmentPrompt, matrixDigest } from "./prompts";
 import { AIError } from "./provider";
 import { toClosetSnapshot } from "./snapshot";
 import { GarmentLabelSchema } from "@/domain/schemas";
@@ -115,6 +115,16 @@ describe("prompts", () => {
   it("asks for Korean text fields only when the locale is Korean", () => {
     expect(labelGarmentPrompt("male", undefined, "ko").system).toContain("natural Korean");
     expect(labelGarmentPrompt("male").system).not.toContain("Korean");
+
+    const profile = {
+      gender: "male" as const,
+      heightCm: 178,
+      weightKg: 72,
+      bodyTraits: {},
+      lifestyle: "smart_casual" as const,
+    };
+    expect(analyzePurchasePrompt({ profile, closet: [], locale: "ko" }).system).toContain("concise Korean");
+    expect(analyzePurchasePrompt({ profile, closet: [] }).system).not.toContain("Korean");
   });
 });
 
@@ -123,5 +133,32 @@ describe("MockProvider", () => {
     const p = new MockProvider();
     const coat = await p.labelGarment({ image: { mimeType: "image/jpeg", base64: "" }, memo: "Charcoal coat", gender: "female" });
     expect(GarmentLabelSchema.parse(coat)).toMatchObject({ essentialSlotId: "W-OUT-03", colors: { primary: "charcoal" } });
+  });
+
+  it("analyzes purchases with overlap detection, outfit pairings, and Korean copy", async () => {
+    const p = new MockProvider();
+    const closet = toClosetSnapshot([
+      garment({ id: ID_A, title: "네이비 울 코트" }),
+      garment({
+        id: ID_B,
+        title: "차콜 울 슬랙스",
+        categoryMajor: "bottoms",
+        categoryMinor: "trousers",
+        essentialSlotId: "M-BOT-02",
+        colors: { primary: "charcoal", secondary: [], tone: "dark_neutral" },
+      }),
+    ]);
+    const analysis = await p.analyzePurchase({
+      image: { mimeType: "image/jpeg", base64: "" },
+      memo: "Navy coat",
+      profile: { gender: "male", heightCm: 178, weightKg: 72, bodyTraits: {}, lifestyle: "smart_casual" },
+      closet,
+      locale: "ko",
+    });
+    expect(analysis.verdict).toBe("pass");
+    expect(analysis.duplicateWarning).toBe(true);
+    expect(analysis.overlaps.map((o) => o.garmentId)).toEqual([ID_A]);
+    expect(analysis.outfitPairings[0]?.garmentIds).toEqual([ID_B]);
+    expect(analysis.verdictReason).toContain("이미 옷장에 있어요");
   });
 });

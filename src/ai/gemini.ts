@@ -57,9 +57,9 @@ export class GeminiProvider implements WardrobeAIProvider {
     return parseGarmentLabel(text, gender);
   }
 
-  async analyzePurchase({ image, memo, profile, closet }: AnalyzePurchaseInput) {
+  async analyzePurchase({ image, memo, profile, closet, locale }: AnalyzePurchaseInput) {
     const gender: Gender = profile.gender;
-    const { system, user } = analyzePurchasePrompt({ profile, closet, memo });
+    const { system, user } = analyzePurchasePrompt({ profile, closet, memo, locale });
     const text = await this.generate(system, user, image, purchaseAnalysisJsonSchema(gender));
     return parsePurchaseAnalysis(text, gender, new Set(closet.map((g) => g.id)));
   }

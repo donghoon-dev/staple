@@ -9,7 +9,7 @@ Implements [ADR 0004](../adr/0004-gemini-api-and-full-wardrobe-context.md) and [
 | `provider.ts` | `WardrobeAIProvider` interface (`labelGarment`, `analyzePurchase`), `AIImage`, typed `AIError` (`config` / `upstream` / `invalid_output` / `invalid_input`) |
 | `index.ts` | `getAIProvider()` factory (`server-only`) |
 | `gemini.ts` | Gemini REST adapter with constrained JSON output |
-| (locale) | `LabelGarmentInput.locale`: with `ko`, `labelGarmentPrompt` asks for `title` / `categoryMinor` / `material` in Korean; enums and colors stay English ([ADR 0012](../adr/0012-korean-first-i18n.md)) |
+| (locale) | `LabelGarmentInput.locale` and `AnalyzePurchaseInput.locale`: with `ko`, prompts ask for human-readable fields (`title`, `categoryMinor`, `material`, `verdictReason`, `bodyFabricAssessment`, overlap reasons, outfit descriptions) in natural Korean; enums, colors, and garment UUIDs stay unchanged ([ADR 0012](../adr/0012-korean-first-i18n.md)) |
 | `mock.ts` | Deterministic offline provider (guesses from the memo, ignores the image) |
 | `prompts.ts` | System/user prompts; `matrixDigest(gender)` = one line per slot |
 | `snapshot.ts` | `toClosetSnapshot` / `toProfileSnapshot`: strip image paths, timestamps, user IDs; drop archived; memo ≤ 140 chars |
@@ -39,5 +39,5 @@ Whatever the model returns, callers receive data that:
 
 ## Wiring
 
-- **F2 Add garment** (`/add`): `PhotoCapture` → `downscaleForAI` (≤1280px JPEG, ≤900KB) → `labelGarmentAction` (`src/app/add/actions.ts`) → `LabelReview` editable tags. Save is disabled until Step 4 (Supabase).
-- **F3 Buy or Pass**: `analyzePurchase` is implemented in both providers but not wired to `/check` yet (needs persisted closet + profile from Step 4).
+- **F2 Add garment** (`/add`): multi-photo `AddPhotos` → `downscaleForAI` (≤1280px JPEG, ≤900KB) → `uploadGarmentPhotoAction` (`src/server/draft-actions.ts`) → background `processLabelQueue` (`src/server/label-queue.ts`) → `/closet/review/[id]` (`LabelReview`).
+- **F3 Buy or Pass** (`/check`, v0.5.0): `PhotoCapture` + optional note → `downscaleForAI` → `analyzePurchaseAction` (`src/server/check-actions.ts`) with `toProfileSnapshot` + `toClosetSnapshot` + locale → persists photo (`<user_id>/checks/<id>.jpg`) and verdict (`purchase_checks`), displays overlaps & clickable closet outfit pairings, records `final_action`, or promotes directly to `garments`.

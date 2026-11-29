@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
-import type { GarmentLabel } from "@/domain/schemas";
-import { draftFromRow, garmentFromRow, garmentImagePath, garmentToRow, profileFromRow, profileToRow } from "./rows";
+import type { GarmentLabel, PurchaseAnalysis } from "@/domain/schemas";
+import {
+  checkImagePath,
+  draftFromRow,
+  garmentFromRow,
+  garmentImagePath,
+  garmentToRow,
+  profileFromRow,
+  profileToRow,
+  purchaseCheckFromRow,
+  purchaseCheckToRow,
+} from "./rows";
 
 const USER = "11111111-1111-4111-8111-111111111111";
 const GID = "22222222-2222-4222-8222-222222222222";
@@ -94,5 +104,40 @@ describe("draft rows", () => {
 
   it("rejects unknown statuses", () => {
     expect(() => draftFromRow({ ...base, status: "done", label: null })).toThrow();
+  });
+});
+
+describe("purchase check rows", () => {
+  const CHECK_ID = "33333333-3333-4333-8333-333333333333";
+  const analysis: PurchaseAnalysis = {
+    verdict: "conditional_buy",
+    verdictReason: "Works well if the fabric is heavyweight.",
+    candidate: label,
+    duplicateWarning: false,
+    overlaps: [{ garmentId: GID, reason: "Similar color family" }],
+    outfitPairings: [{ garmentIds: [GID], description: "Easy weekend outfit." }],
+    bodyFabricAssessment: "Regular fit balances broad shoulders.",
+  };
+
+  it("round-trips a purchase analysis through a DB row", () => {
+    const path = checkImagePath(USER, CHECK_ID);
+    expect(path).toBe(`${USER}/checks/${CHECK_ID}.jpg`);
+    const row = purchaseCheckToRow({ id: CHECK_ID, userId: USER, imagePath: path }, analysis);
+    expect(row.candidate_summary).toBe("Navy Crewneck Tee");
+    expect(row.verdict).toBe("conditional_buy");
+    expect(row.overlapping_garment_ids).toEqual([GID]);
+    expect(row.final_action).toBe("undecided");
+
+    const check = purchaseCheckFromRow({ ...row, created_at: "2026-11-30T01:00:00+00:00" });
+    expect(check.id).toBe(CHECK_ID);
+    expect(check.analysis.outfitPairings).toHaveLength(1);
+    expect(check.finalAction).toBe("undecided");
+  });
+
+  it("rejects invalid final actions", () => {
+    const row = purchaseCheckToRow({ id: CHECK_ID, userId: USER, imagePath: checkImagePath(USER, CHECK_ID) }, analysis);
+    expect(() =>
+      purchaseCheckFromRow({ ...row, final_action: "returned", created_at: "2026-11-30T01:00:00+00:00" }),
+    ).toThrow();
   });
 });

@@ -8,10 +8,14 @@ import {
   GarmentSchema,
   ProfileInputSchema,
   ProfileSchema,
+  PurchaseAnalysisSchema,
+  PurchaseCheckSchema,
   type Garment,
   type GarmentLabel,
   type Profile,
   type ProfileInput,
+  type PurchaseAnalysis,
+  type PurchaseCheck,
 } from "@/domain/schemas";
 
 export interface ProfileRow {
@@ -167,5 +171,54 @@ export function draftFromRow(row: DraftRow): GarmentDraft {
     error: row.error,
     attempts: row.attempts,
     createdAt: row.created_at,
+  };
+}
+
+// ───────────── Purchase checks (v0.5.0) ─────────────
+export interface PurchaseCheckRow {
+  id: string;
+  user_id: string;
+  image_path: string;
+  candidate_summary: string;
+  verdict: string;
+  overlapping_garment_ids: string[];
+  analysis_json: unknown;
+  final_action: string;
+  created_at: string;
+}
+
+/** Storage object key for a Buy-or-Pass candidate photo; keeps `<user_id>/` first for bucket RLS. */
+export function checkImagePath(userId: string, checkId: string) {
+  return `${userId}/checks/${checkId}.jpg`;
+}
+
+export function purchaseCheckFromRow(row: PurchaseCheckRow): PurchaseCheck {
+  return PurchaseCheckSchema.parse({
+    id: row.id,
+    userId: row.user_id,
+    imagePath: row.image_path,
+    candidateSummary: row.candidate_summary,
+    verdict: row.verdict,
+    overlappingGarmentIds: row.overlapping_garment_ids,
+    analysis: row.analysis_json,
+    finalAction: row.final_action,
+    createdAt: row.created_at,
+  });
+}
+
+export function purchaseCheckToRow(
+  ids: { id: string; userId: string; imagePath: string },
+  analysis: PurchaseAnalysis,
+) {
+  const a = PurchaseAnalysisSchema.parse(analysis);
+  return {
+    id: ids.id,
+    user_id: ids.userId,
+    image_path: ids.imagePath,
+    candidate_summary: a.candidate.title.trim(),
+    verdict: a.verdict,
+    overlapping_garment_ids: a.overlaps.map((o) => o.garmentId),
+    analysis_json: a,
+    final_action: "undecided" as const,
   };
 }

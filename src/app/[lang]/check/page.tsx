@@ -1,42 +1,60 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
-import { PhotoCapture } from "@/components/photo-capture";
+import { ProfileRequired } from "@/components/profile-required";
 import { getT } from "@/i18n/server";
+import { getProfile, listGarments, listPurchaseChecks, signImageUrls } from "@/server/data";
+import { BuyOrPass } from "./buy-or-pass";
+import type { ClosetThumb } from "./check-result";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT()).check.title };
 }
-
-const VERDICT_STYLES = [
-  "bg-emerald-600/10 text-emerald-800 dark:text-emerald-300",
-  "bg-amber-500/10 text-amber-800 dark:text-amber-300",
-  "bg-rose-600/10 text-rose-800 dark:text-rose-300",
-];
 
 export default async function CheckPage() {
   const t = await getT();
   return (
     <>
       <PageHeader eyebrow={t.check.eyebrow} title={t.check.title} description={t.check.description} />
-
-      <PhotoCapture hint={t.check.hint} />
-
-      <section className="mt-6">
-        <h2 className="mb-3 text-sm font-medium text-muted">{t.check.youGet}</h2>
-        <div className="grid grid-cols-3 gap-2">
-          {t.check.verdicts.map((v, i) => (
-            <div key={v.label} className={`rounded-xl px-3 py-3 ${VERDICT_STYLES[i]}`}>
-              <p className="text-sm font-semibold">{v.label}</p>
-              <p className="mt-0.5 text-[11px] leading-snug opacity-80">{v.note}</p>
-            </div>
-          ))}
-        </div>
-        <ul className="mt-4 space-y-1.5 text-sm text-muted">
-          {t.check.bullets.map((b) => (
-            <li key={b}>• {b}</li>
-          ))}
-        </ul>
-      </section>
+      <Suspense fallback={<div className="aspect-[4/3] animate-pulse rounded-2xl bg-surface" />}>
+        <CheckSection />
+      </Suspense>
     </>
+  );
+}
+
+async function CheckSection() {
+  const [profile, garments, checks, t] = await Promise.all([
+    getProfile(),
+    listGarments(),
+    listPurchaseChecks(12),
+    getT(),
+  ]);
+  if (!profile) {
+    return <ProfileRequired next="/check" reason={t.check.profileReason} />;
+  }
+
+  const urls = await signImageUrls([
+    ...garments.map((g) => g.imagePath),
+    ...checks.map((c) => c.imagePath),
+  ]);
+
+  const closetIndex: Record<string, ClosetThumb> = {};
+  const ownedSlotCounts: Record<string, number> = {};
+  for (const g of garments) {
+    closetIndex[g.id] = { id: g.id, title: g.title, imageUrl: urls[g.imagePath] ?? null };
+    if (g.essentialSlotId) {
+      ownedSlotCounts[g.essentialSlotId] = (ownedSlotCounts[g.essentialSlotId] ?? 0) + 1;
+    }
+  }
+
+  return (
+    <BuyOrPass
+      gender={profile.gender}
+      closetCount={garments.length}
+      closetIndex={closetIndex}
+      ownedSlotCounts={ownedSlotCounts}
+      initialChecks={checks.map((check) => ({ check, imageUrl: urls[check.imagePath] ?? null }))}
+    />
   );
 }

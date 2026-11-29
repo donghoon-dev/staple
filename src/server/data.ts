@@ -1,16 +1,18 @@
 import "server-only";
 import { cache } from "react";
-import type { Garment, Profile } from "@/domain/schemas";
+import type { Garment, Profile, PurchaseCheck } from "@/domain/schemas";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "./auth";
 import {
   draftFromRow,
   garmentFromRow,
   profileFromRow,
+  purchaseCheckFromRow,
   type DraftRow,
   type GarmentDraft,
   type GarmentRow,
   type ProfileRow,
+  type PurchaseCheckRow,
 } from "./rows";
 
 export const GARMENT_BUCKET = "garments";
@@ -61,6 +63,27 @@ export async function getDraft(id: string): Promise<GarmentDraft | null> {
   const { data, error } = await supabase.from("garment_drafts").select("*").eq("id", id).maybeSingle();
   if (error) throw new Error(`garment_drafts: ${error.message}`);
   return data ? draftFromRow(data as DraftRow) : null;
+}
+
+/** Recent Buy-or-Pass checks, newest first. */
+export const listPurchaseChecks = cache(async (limit = 10): Promise<PurchaseCheck[]> => {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("purchase_checks")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(`purchase_checks: ${error.message}`);
+  return (data as PurchaseCheckRow[]).map(purchaseCheckFromRow);
+});
+
+export async function getPurchaseCheck(id: string): Promise<PurchaseCheck | null> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("purchase_checks").select("*").eq("id", id).maybeSingle();
+  if (error) throw new Error(`purchase_checks: ${error.message}`);
+  return data ? purchaseCheckFromRow(data as PurchaseCheckRow) : null;
 }
 
 /** Short-lived URLs for private photos, keyed by image path. */

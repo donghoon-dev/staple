@@ -29,6 +29,8 @@ export interface AnalyzePurchaseInput {
   memo?: string;
   profile: ProfileSnapshot;
   closet: ClosetSnapshot;
+  /** Language for human-readable fields (verdict reason, body advice, candidate title, etc.). Default English. */
+  locale?: Locale;
 }
 
 export interface WardrobeAIProvider {
