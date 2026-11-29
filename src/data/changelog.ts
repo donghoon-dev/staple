@@ -16,6 +16,24 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.4.0",
+    date: "2026-11-29",
+    title: "Korean and English",
+    items: [
+      "Staple is now in Korean. Switch between 한국어 and English any time in Profile → Language, or on the sign-in screen.",
+      "New garment names, types and materials are written in your language. Garments you already saved keep their names (you can edit them).",
+      "Gap & Guide, tags and colors are shown in your language; the privacy policy and release notes are available in both.",
+    ],
+    ko: {
+      title: "한국어와 영어",
+      items: [
+        "Staple을 한국어로 쓸 수 있어요. 프로필 → 언어나 로그인 화면에서 한국어와 English를 언제든 바꿀 수 있어요.",
+        "새로 추가하는 옷의 이름, 종류, 소재는 선택한 언어로 태그돼요. 이미 저장한 옷의 이름은 그대로예요 (직접 고칠 수 있어요).",
+        "빈칸 가이드, 태그, 색이 선택한 언어로 보이고, 개인정보 처리방침과 변경 사항도 두 언어로 볼 수 있어요.",
+      ],
+    },
+  },
+  {
     version: "0.3.0",
     date: "2026-11-29",
     title: "Add many, review later",

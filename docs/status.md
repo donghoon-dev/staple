@@ -1,24 +1,10 @@
 # Current Status & Next Steps
 
 - **Last Updated**: 2026-11-29
-- **Current Version**: **v0.3.0** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); next release 0.4.0 = Buy or Pass)
-- **Current Phase**: **Phase 1 In Progress** — Steps 1–4 done plus background labeling (0.3.0); **in progress: v0.3.1 Korean UI with English switch ([ADR 0012](adr/0012-korean-first-i18n.md))**, then 0.4.0 Buy or Pass
+- **Current Version**: **v0.4.0** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); next release 0.5.0 = Buy or Pass)
+- **Current Phase**: **Phase 1 In Progress** — Steps 1–4, background labeling (0.3.0) and Korean UI (0.4.0) done; **next: real-phone check, then wire `/check` (0.5.0)**
 
 ---
-
-## 0. In Progress — v0.3.1 Korean-first i18n (Resume Here)
-
-Owner request (2026-11-29): use the app in Korean, keep English switchable. Design in [ADR 0012](adr/0012-korean-first-i18n.md). Checklist (tick as each lands in a commit). Draft server actions moved to `src/server/draft-actions.ts` (outside `[lang]`). Version: a language switch is a user-visible feature → ship as **v0.4.0** and shift Buy or Pass to 0.5.0 (ADR 0009 table).
-
-- [x] `src/i18n/` (locales, `en.ts` shape, `ko.ts` satisfies it, `getT()` server via `next/root-params`, `I18nProvider`/`useT()` client, `getActionLocale()` cookie for server actions, `setLocaleAction`)
-- [x] Move all pages/layout under `src/app/[lang]/` (keep `auth/callback`, `manifest.ts`, icons at app root); root layout `generateStaticParams` → ko/en, `<html lang>`
-- [x] `src/lib/supabase/proxy.ts`: rewrite unprefixed paths to `/<cookie locale or ko>/…`, skip `/auth`, never double-prefix; auth checks on the unprefixed path
-- [x] Translate every screen + toasts + action errors; metadata via `generateMetadata`
-- [x] Matrix Korean overlay `src/data/essentials-matrix.ko.ts` (+ test: every slot covered); `colorName()` display map
-- [x] AI: pass locale to `labelGarmentPrompt` (title/categoryMinor/material in Korean; colors stay English); draft `error` stores the AI error code
-- [x] Korean privacy policy + release notes; Profile → Language switch (also on sign-in)
-- [ ] Tests/lint/tsc/build ✅ (37 tests, clean build: every page prerendered per locale). **Remaining**: browser check both languages, docs (`domain-schema.md`, `journal.md`), release v0.3.1 (CHANGELOG + changelog.ts + package.json)
-
 
 ## 1. Completed
 
@@ -49,6 +35,13 @@ Owner request (2026-11-29): use the app in Korean, keep English switchable. Desi
   - `src/app/drafts/actions.ts`: upload, status (polling + recovery kick), confirm (draft id → garment id, then next ready draft), discard, re-label with note.
   - `/add` (`add-photos.tsx`): multi-select / repeated camera shots, sequential downscale + upload. Old single-photo form and `labelGarmentAction` removed; `LabelReview` moved to `src/components/`.
   - Closet "Needs review" row (`drafts-row.tsx`), `/closet/review/[id]` (form keyed by draft id). Global `ToastHost` + `DraftWatcher` (polls every 3s only while drafts are queued/labeling, refreshes Closet, toasts ready count).
+- [x] **v0.4.0 — Korean-first i18n** ([ADR 0012](adr/0012-korean-first-i18n.md))
+  - Pages live under internal `src/app/[lang]/` (ko, en). `src/lib/supabase/proxy.ts` rewrites `/closet` → `/<staple-locale cookie or ko>/closet` (`localeRewritePath` in `src/i18n/locales.ts`, tested); `/auth/*`, internals and files are not rewritten. Public URLs, PWA `start_url` and OAuth `next` are unchanged.
+  - `src/i18n/`: `dictionaries/en.ts` (shape) + `ko.ts` (typed `Dict`), `getT()`/`getLocale()` (server, `next/root-params`), `useT()`/`useLocale()`/`useAppPathname()` (client, via `I18nProvider` in the root layout), `getActionT()` (Server Actions read the cookie), `setLocaleAction`. Metadata via `generateMetadata`.
+  - `src/components/language-switch.tsx` on Profile (About → Language) and sign-in; full reload after switching.
+  - `src/data/essentials-matrix.ko.ts`: Korean item/fabric/tip for all 47 slots (test enforces coverage) + `colorName()` display map. Stored enums/colors stay English.
+  - Labeling passes the locale to the prompt (Korean `title`/`categoryMinor`/`material`); `garment_drafts.error` now stores AI error codes. Draft server actions moved to `src/server/draft-actions.ts`.
+  - Korean privacy policy (`privacy/policy-ko.tsx`, same policy as `policy-en.tsx`) and Korean release notes (`ReleaseNote.ko`, test checks item counts match).
 - [x] **Step 2 — Domain types & matrix**
   - `src/data/essentials-matrix.ts`: all 47 slots typed (`EssentialSlotId` union, `getSlotsFor`, `isEssentialSlotId`, duplicate-exempt base tees).
   - `src/domain/schemas.ts`: Zod 4 schemas for Profile, GarmentLabel (AI output), Garment, PurchaseAnalysis/PurchaseCheck. See [product/domain-schema.md](product/domain-schema.md).
@@ -61,10 +54,11 @@ Owner request (2026-11-29): use the app in Korean, keep English switchable. Desi
 
 ## 2. Verification State (Resume Here)
 
-- `npm test` ✅ 32 tests (v0.3.0). `npm run lint` ✅. `npx tsc --noEmit` ✅. `npm run build` ✅ (clean `.next`; the earlier Turbopack CSS failure did not reproduce with no config change — if it returns, try `@tailwindcss/postcss` + `postcss.config.mjs` per `node_modules/next/dist/docs/01-app/01-getting-started/11-css.md`).
+- `npm test` ✅ 37 tests (v0.4.0). `npm run lint` ✅. `npx tsc --noEmit` ✅. `npm run build` ✅ (clean `.next`; the earlier Turbopack CSS failure did not reproduce with no config change — if it returns, try `@tailwindcss/postcss` + `postcss.config.mjs` per `node_modules/next/dist/docs/01-app/01-getting-started/11-css.md`).
 - `/add` verified end-to-end in a desktop browser with the mock provider **and with real Gemini** (`.env.local` key; synthetic navy tee → "Plain Navy Crewneck T-Shirt", `M-TOP-01`, served by `gemini-3.5-flash` after `3.8-flash` was overloaded, ~30s).
 - Free-tier Gemini is flaky right now (2.5-flash retired for new users; 3.8/3.7-flash 503 or hang; 3.5-flash-lite consistently ~1s). See ADR 0006 consequences.
 - **Production**: https://staple-rose.vercel.app (Vercel project `staple`, team "donghoon's projects", Hobby; auto-deploys `main`). `GEMINI_API_KEY` set as a Secret env var. `/add` verified on production with real Gemini (~34s: `3.8-flash` failed, served by `3.5-flash`).
+- **v0.4.0 locally** ✅ (dev server; signed-out pages in the built-in browser, signed-in in Chrome): Korean by default, English switch sets the cookie and `<html lang>`, sign-in/privacy/closet/detail/gaps/profile/add translated; a real Gemini label (flash-lite) came back in Korean ("행거" / "기타"), test draft discarded. Not yet on production or a phone. Known gap: the review form's main-color field shows the stored English color (kept English for duplicate matching).
 - **v0.3.0 locally** ✅ (Chrome, signed in): 3 photos at once → all uploaded and labeled by flash-lite within seconds; toast + auto-refreshing Needs review row; confirm moved to the next draft; re-label → queued → ready; discard and garment delete left storage with only the owner's real garment. Production ✅: 2 photos labeled in the background (after() on Vercel) within ~10s, ready toast shown, discards cleaned storage. Leaving Add mid-upload drops photos not yet uploaded (by design; the screen says so). Not yet checked on a phone.
 - **v0.2.0 locally** ✅ with the owner signed in (Chrome, localhost): Google sign-in → `/closet`, profile save with `?next=/add`, add → Gemini label → save → grid with signed photo, Gap & Guide shows Owned ×1, detail page, delete removes the row and the storage object. Production: Google sign-in returns to `/profile` and loads the saved profile (2026-11-29). Not yet checked on a phone.
 - Supabase server client calls `connection()` first: auth-js reads `Date.now()`, which Cache Components rejects during prerender.
@@ -89,5 +83,5 @@ Owner request (2026-11-29): use the app in Korean, keep English switchable. Desi
    - If latency stays ~30s, reorder `GEMINI_MODEL` (e.g. `gemini-3.5-flash-lite` first) or move to the paid tier.
 2. **Prompt check with real photos**: label 3–5 real garments; tune `src/ai/prompts.ts` if slot matching/tone is off; revisit model order if latency stays high.
 3. **Verify 0.2.0 on production + phone**: Google sign-in from the home-screen PWA on iOS (must return into the PWA, ADR 0008), profile save, add → save → closet grid → delete.
-4. **Wire `/check`** (Buy or Pass) to `analyzePurchase` with `toClosetSnapshot` + `toProfileSnapshot`.
+4. **Wire `/check`** (Buy or Pass, 0.5.0; pass the locale so verdict text is Korean) to `analyzePurchase` with `toClosetSnapshot` + `toProfileSnapshot`.
 5. Optionally add offline/service worker later.

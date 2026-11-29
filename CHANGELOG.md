@@ -2,6 +2,14 @@
 
 User-facing release notes. The in-app copy lives in `src/data/changelog.ts` and must match this file and `package.json` (`npm test` checks it). Versioning rules: [ADR 0009](docs/adr/0009-versioning-and-roadmap.md).
 
+## v0.4.0 (2026-11-29)
+
+Korean and English.
+
+- Staple is now in Korean. Switch between 한국어 and English any time in Profile → Language, or on the sign-in screen.
+- New garment names, types and materials are written in your language. Garments you already saved keep their names (you can edit them).
+- Gap & Guide, tags and colors are shown in your language; the privacy policy and release notes are available in both.
+
 ## v0.3.0 (2026-11-29)
 
 Add many, review later.

@@ -33,4 +33,4 @@ Source of truth: [`src/domain/schemas.ts`](../../src/domain/schemas.ts) (Zod 4).
 
 ## Drafts (ADR 0011)
 
-- **GarmentDraft** (`src/server/rows.ts`, table `garment_drafts`): `id` (becomes the garment id), `imagePath`, `memo`, `status` (`queued` → `labeling` → `ready` | `failed`), `label` (GarmentLabel or null), `provider`, `error`, `attempts`, `createdAt`. Drafts never feed Closet, Gap & Guide or prompts until confirmed.
+- **GarmentDraft** (`src/server/rows.ts`, table `garment_drafts`): `id` (becomes the garment id), `imagePath`, `memo`, `status` (`queued` → `labeling` → `ready` | `failed`), `label` (GarmentLabel or null), `provider`, `error` (AI error code such as `upstream` / `invalid_output` / `unknown`, translated at display; rows from before 0.4.0 may hold English text), `attempts`, `createdAt`. Drafts never feed Closet, Gap & Guide or prompts until confirmed.

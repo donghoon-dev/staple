@@ -9,6 +9,7 @@ Implements [ADR 0004](../adr/0004-gemini-api-and-full-wardrobe-context.md) and [
 | `provider.ts` | `WardrobeAIProvider` interface (`labelGarment`, `analyzePurchase`), `AIImage`, typed `AIError` (`config` / `upstream` / `invalid_output` / `invalid_input`) |
 | `index.ts` | `getAIProvider()` factory (`server-only`) |
 | `gemini.ts` | Gemini REST adapter with constrained JSON output |
+| (locale) | `LabelGarmentInput.locale`: with `ko`, `labelGarmentPrompt` asks for `title` / `categoryMinor` / `material` in Korean; enums and colors stay English ([ADR 0012](../adr/0012-korean-first-i18n.md)) |
 | `mock.ts` | Deterministic offline provider (guesses from the memo, ignores the image) |
 | `prompts.ts` | System/user prompts; `matrixDigest(gender)` = one line per slot |
 | `snapshot.ts` | `toClosetSnapshot` / `toProfileSnapshot`: strip image paths, timestamps, user IDs; drop archived; memo ≤ 140 chars |
