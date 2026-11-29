@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import { BottomNav } from "@/components/bottom-nav";
+import { DraftWatcher } from "@/components/draft-watcher";
+import { ToastHost } from "@/components/toast";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,6 +15,9 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
+
+/** Server Actions kick the background labeling worker via after() (ADR 0011); give it room. */
+export const maxDuration = 300;
 
 export const metadata: Metadata = {
   title: { default: "Staple", template: "%s · Staple" },
@@ -51,7 +56,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </div>
         <Suspense fallback={null}>
           <BottomNav />
+          <DraftWatcher />
         </Suspense>
+        <ToastHost />
       </body>
     </html>
   );

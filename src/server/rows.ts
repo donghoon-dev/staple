@@ -2,6 +2,7 @@
  * DB row (snake_case) ⇄ domain (camelCase) mapping for Supabase tables.
  * Rows are validated through the Zod domain schemas so bad data never reaches the UI or prompts.
  */
+import { z } from "zod";
 import {
   GarmentLabelSchema,
   GarmentSchema,
@@ -120,4 +121,51 @@ export function garmentToRow(
 /** Storage object key for a garment photo: first folder must be the owner's id (bucket RLS). */
 export function garmentImagePath(userId: string, garmentId: string) {
   return `${userId}/${garmentId}.jpg`;
+}
+
+// ───────────── Drafts (ADR 0011) ─────────────
+export const DRAFT_STATUSES = ["queued", "labeling", "ready", "failed"] as const;
+export type DraftStatus = (typeof DRAFT_STATUSES)[number];
+
+export interface DraftRow {
+  id: string;
+  user_id: string;
+  image_path: string;
+  memo: string | null;
+  status: string;
+  label: unknown;
+  provider: string | null;
+  error: string | null;
+  attempts: number;
+  started_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GarmentDraft {
+  id: string;
+  imagePath: string;
+  memo: string | null;
+  status: DraftStatus;
+  /** Present when `ready`; null if missing or no longer valid against the schema. */
+  label: GarmentLabel | null;
+  provider: string | null;
+  error: string | null;
+  attempts: number;
+  createdAt: string;
+}
+
+export function draftFromRow(row: DraftRow): GarmentDraft {
+  const label = row.label == null ? null : GarmentLabelSchema.safeParse(row.label);
+  return {
+    id: row.id,
+    imagePath: row.image_path,
+    memo: row.memo,
+    status: z.enum(DRAFT_STATUSES).parse(row.status),
+    label: label?.success ? label.data : null,
+    provider: row.provider,
+    error: row.error,
+    attempts: row.attempts,
+    createdAt: row.created_at,
+  };
 }

@@ -3,7 +3,15 @@ import { cache } from "react";
 import type { Garment, Profile } from "@/domain/schemas";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "./auth";
-import { garmentFromRow, profileFromRow, type GarmentRow, type ProfileRow } from "./rows";
+import {
+  draftFromRow,
+  garmentFromRow,
+  profileFromRow,
+  type DraftRow,
+  type GarmentDraft,
+  type GarmentRow,
+  type ProfileRow,
+} from "./rows";
 
 export const GARMENT_BUCKET = "garments";
 const SIGNED_URL_TTL_S = 60 * 60;
@@ -36,6 +44,23 @@ export async function getGarment(id: string): Promise<Garment | null> {
   const { data, error } = await supabase.from("garments").select("*").eq("id", id).maybeSingle();
   if (error) throw new Error(`garments: ${error.message}`);
   return data ? garmentFromRow(data as GarmentRow) : null;
+}
+
+/** Drafts waiting for labeling or review, oldest first (upload order). */
+export const listDrafts = cache(async (): Promise<GarmentDraft[]> => {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("garment_drafts").select("*").order("created_at");
+  if (error) throw new Error(`garment_drafts: ${error.message}`);
+  return (data as DraftRow[]).map(draftFromRow);
+});
+
+export async function getDraft(id: string): Promise<GarmentDraft | null> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("garment_drafts").select("*").eq("id", id).maybeSingle();
+  if (error) throw new Error(`garment_drafts: ${error.message}`);
+  return data ? draftFromRow(data as DraftRow) : null;
 }
 
 /** Short-lived URLs for private photos, keyed by image path. */
