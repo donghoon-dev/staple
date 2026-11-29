@@ -22,9 +22,7 @@ Once decided, record a numbered ADR under `docs/adr/` and strike/remove the item
 1. ~~Project Name~~: Finalized as **`Staple`** (`staple`). ([naming.md](product/naming.md))
 2. ~~Client Platform~~: Finalized as a mobile-first Next.js PWA. ([ADR 0002](adr/0002-nextjs-pwa.md))
 3. ~~Shared Agent Rules~~: Extracted workspace-wide workflow rules to `/Users/a1234/workspace/AGENTS.md` with standalone fallback in `AGENTS.md`. ([ADR 0005](adr/0005-documentation-first-handoff.md))
-4. **Initial Auth Method (Supabase Auth)**:
-   - *Option A (Recommended)*: Google OAuth from Day 1 — zero password management and immediate multi-user readiness.
-   - *Option B*: Email Magic Link / password auth alongside OAuth.
+4. ~~Initial Auth Method~~: Supabase Auth + Google, login required. ([ADR 0008](adr/0008-supabase-google-auth.md))
 5. **Garment Image Processing Pipeline** (storage side; AI requests already downscale client-side per [ADR 0006](adr/0006-ai-layer-implementation.md)):
    - *Option A (Recommended for MVP)*: Client-side resize/compression (e.g., max 1280px WebP/JPEG) stored in a private Supabase Storage bucket with signed URLs. Fast and zero extra cost.
    - *Option B*: Automatic background removal (cutout) on upload. Cleaner grid visuals, but adds latency/bundle weight or API cost.

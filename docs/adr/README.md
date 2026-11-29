@@ -20,3 +20,4 @@ Both engineering architecture choices and product/business decisions live here s
 | [0005](0005-documentation-first-handoff.md) | Documentation-First Workflow & Workspace-Shared `AGENTS.md` | Engineering & Product | Accepted |
 | [0006](0006-ai-layer-implementation.md) | AI Layer Implementation: REST Gemini Adapter, Dev Mock, Schema-Gated Output | Engineering | Accepted |
 | [0007](0007-vercel-hosting.md) | Host the PWA on Vercel | Engineering | Accepted |
+| [0008](0008-supabase-google-auth.md) | Supabase Auth with Google Sign-In (Login Required) | Engineering & Product | Accepted |

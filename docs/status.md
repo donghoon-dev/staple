@@ -1,7 +1,7 @@
 # Current Status & Next Steps
 
 - **Last Updated**: 2026-11-29
-- **Current Phase**: **Phase 1 In Progress** — Steps 1–3 done (PWA shell, domain types, AI layer, verified against real Gemini); deployed to Vercel; **next: real-phone check, then Step 4 (Supabase)**
+- **Current Phase**: **Phase 1 In Progress** — Steps 1–3 done (PWA shell, domain types, AI layer, verified against real Gemini); deployed to Vercel; **next: real-phone check, then Step 4 (Supabase; console + Google sign-in configured)**
 
 ---
 
@@ -42,9 +42,9 @@
 
 1. ~~`GEMINI_API_KEY`~~ ✅ in `.env.local` (AI Studio project `staple`, key `staple-local`).
 2. **Move the `staple` AI Studio project to the paid tier** before sending real photos/body data: claim the Google AI Pro $10/month Cloud credit (Google Developer Program), link the billing account to project `staple`, set a budget alert. Free-tier prompts may be used by Google to improve products.
-3. ~~Vercel~~ ✅ deployed ([ADR 0007](adr/0007-vercel-hosting.md)). Env var changes need a **Redeploy** to take effect. Confirm `GEMINI_API_KEY` is enabled for **Preview** as well as Production.
-4. **Supabase**: create a free-tier project (needed for Step 4).
-5. **Open Decisions** in [README.md](README.md#open-decisions): Auth method (#4), image storage pipeline (#5).
+3. ~~Vercel~~ ✅ deployed ([ADR 0007](adr/0007-vercel-hosting.md)). Env var changes need a **Redeploy** to take effect. `GEMINI_API_KEY` is set for Production and Preview.
+4. ~~Supabase + Google sign-in~~ ✅ console setup done ([ADR 0008](adr/0008-supabase-google-auth.md)): project `staple` (ref `wazkqsglzhjnktwnaidu`, Seoul), Google provider enabled, URL config set, `NEXT_PUBLIC_SUPABASE_*` in `.env.local` and Vercel (all environments). Google consent screen is in **Testing** (owner is the only test user).
+5. **Open Decision #5** in [README.md](README.md#open-decisions): image storage pipeline (recommended: client resize + private Storage bucket).
 
 ---
 
@@ -53,6 +53,6 @@
 1. **Real-phone check** on https://staple-rose.vercel.app: home-screen install, camera capture, HEIC handling, labeling latency.
    - If latency stays ~30s, reorder `GEMINI_MODEL` (e.g. `gemini-3.5-flash-lite` first) or move to the paid tier.
 2. **Prompt check with real photos**: label 3–5 real garments; tune `src/ai/prompts.ts` if slot matching/tone is off; revisit model order if latency stays high.
-3. **Step 4 — Supabase**: `profiles`, `garments`, `purchase_checks` + private Storage + RLS (snake_case columns mirroring `domain-schema.md`). Enable Save on `/add`; replace the gender toggles/TODOs in `src/app/add/*` and `src/app/gaps/gap-audit.tsx` with real profile + garments. Needs Open Decisions #4/#5.
+3. **Step 4 — Supabase** (console ready, see Human Action Items 4): `@supabase/ssr` client + Google sign-in page + auth-required proxy, then `profiles`, `garments`, `purchase_checks` + private Storage + RLS (snake_case columns mirroring `domain-schema.md`). Enable Save on `/add`; replace the gender toggles/TODOs in `src/app/add/*` and `src/app/gaps/gap-audit.tsx` with real profile + garments. Needs Open Decision #5. Migrations must `grant` access explicitly (auto-grant is off).
 4. **Wire `/check`** (Buy or Pass) to `analyzePurchase` with `toClosetSnapshot` + `toProfileSnapshot`.
 5. Optionally add offline/service worker later.
