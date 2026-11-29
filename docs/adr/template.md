@@ -1,22 +1,22 @@
-# NNNN. 제목
+# NNNN. Title
 
-- **날짜**: YYYY-MM-DD
-- **구분**: 개발 | 제품 | 개발·제품
-- **상태**: 채택 | 보류 | 대체됨 (→ NNNN)
+- **Date**: YYYY-MM-DD
+- **Category**: Engineering | Product | Engineering & Product
+- **Status**: Accepted | Proposed | Superseded by NNNN
 
-## 배경
+## Context
 
-어떤 문제를 풀어야 했고, 어떤 제약이나 요구사항이 있었는가.
+What problem or constraint prompted this decision?
 
-## 검토한 선택지
+## Options Considered
 
-1. 선택지 A
-2. 선택지 B
+1. Option A
+2. Option B
 
-## 결정
+## Decision
 
-무엇을 선택했는가, 그리고 왜 다른 대안 대신 이것을 골랐는가.
+What was chosen and why was it preferred over the alternatives?
 
-## 결과 및 영향
+## Consequences
 
-이 결정으로 인해 얻는 이점과 감수하거나 주의해야 할 점.
+Benefits gained and trade-offs or follow-up obligations introduced.

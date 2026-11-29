@@ -1,23 +1,25 @@
-# Staple (스테이플)
+# Staple
 
-> **"개성은 기본에 충실한 뒤에 입힐 수 있는 무언가다."**
+> *"Individuality is something you layer on only after mastering the fundamentals."*
 
-내 옷을 사진 찍어 올리면 알아서 라벨링해 두고, 새 옷을 사기 전 찍어 보여주면 기존 옷장과 겹치진 않는지·잘 어울리는지 판독해 주며, 내 체형과 남녀 타임리스 기본템 매트릭스를 바탕으로 비어 있는 기본기를 채워주는 개인 옷장 디렉터 웹앱(PWA)입니다.
+**Staple** is a mobile-first Progressive Web App (PWA) personal wardrobe director designed around building a timeless, high-versatility foundation before chasing trends.
 
-## 주요 기능
+Snap photos of the clothes you own for instant structured labeling, check new items in the fitting room before buying to avoid duplicates, and get tailored fabric and silhouette recommendations based on your body profile and a timeless essentials matrix.
 
-1. **체형·취향 기준점 설정**: 성별(남/녀), 키·몸무게·체형 특징, 평소 라이프스타일(출근룩/캐주얼 비중) 반영
-2. **사진 기반 자동 옷장 라벨링**: 옷 사진 + 짧은 메모만으로 카테고리, 색상/톤, 소재, 두께·계절감, 핏, 기본템 여부를 자동 분류
-3. **'살까 말까' 구매 전 판독기**: 사고 싶은 옷 사진을 올리면 내 옷장 내 중복 여부, 기존 옷과의 조합 예시, 체형·소재 적합성을 분석해 추천/보류 의견 제시
-4. **옷장 빈틈 진단 & 맞춤형 추천**: 남/녀 타임리스 기본템 매트릭스 대비 비어 있는 필수 아이템을 짚어주고, 체형에 맞는 소재와 기본기에 스며드는 트렌드 아이템 추천
+## Core Capabilities
 
-## 문서 안내 (AI 및 작업자 필독)
+1. **Body & Lifestyle Baseline**: Captures gender (`male` / `female`), height, weight, body traits, fabric sensitivities, and daily dress context (smart-casual office vs. relaxed everyday).
+2. **Zero-Friction Closet Labeling**: Snap a garment photo (plus an optional quick note) to automatically extract category, neutral/color tone, material, weight, seasonality, fit, and staple mapping.
+3. **Buy-or-Pass Fitting Room Checker**: Upload a photo or screenshot of an item you want to buy to check closet overlap, immediate outfit pairings with items you already own, and body/material suitability.
+4. **Wardrobe Gap & Trend-Safe Advisor**: Audits your closet against a timeless Men's & Women's Essentials Matrix, prioritizing missing foundational pieces and wearable trends that integrate cleanly with your staples.
 
-세션이 바뀌거나 새로운 AI와 작업을 이어갈 때는 아래 순서로 문서를 확인하세요.
+## Documentation & Agent Handoff
 
-- **[AGENTS.md](AGENTS.md)**: AI 도구 공통 작업 원칙 및 문서화 규칙
-- **[docs/status.md](docs/status.md)**: **현재 진행 상태, 사람이 할 일, 다음 작업 목록**
-- **[docs/README.md](docs/README.md)**: 전체 문서 목차 및 열려 있는 의사결정 질문
-- **[docs/product/concept.md](docs/product/concept.md)**: 제품 기획서, 핵심 유저 플로우, 데이터 모델 초안
-- **[docs/product/essentials-matrix.md](docs/product/essentials-matrix.md)**: 남성 / 여성 타임리스 기본템 매트릭스 기준표
-- **[docs/adr/README.md](docs/adr/README.md)**: 기술적·비즈니스적 의사결정 기록(ADR)
+This repository is structured for **zero-context-loss continuity** across sessions and AI coding agents:
+
+- **[AGENTS.md](AGENTS.md)**: Project domain rules (inherits workspace-wide standards from `../AGENTS.md`)
+- **[docs/status.md](docs/status.md)**: **Start here** — current phase, human action items, and prioritized next tasks
+- **[docs/README.md](docs/README.md)**: Full documentation index and open design decisions
+- **[docs/product/concept.md](docs/product/concept.md)**: Product vision, core user flows, non-goals, and conceptual schema
+- **[docs/product/essentials-matrix.md](docs/product/essentials-matrix.md)**: Timeless Men's (22 slots) & Women's (25 slots) capsule wardrobe matrix
+- **[docs/adr/README.md](docs/adr/README.md)**: Architecture & Product Decision Records (ADRs)

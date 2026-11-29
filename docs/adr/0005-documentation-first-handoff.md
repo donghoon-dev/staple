@@ -1,18 +1,18 @@
-# 0005. 세션 독립적 문서 우선주의 및 멀티 AI 인수인계 규칙
+# 0005. Documentation-First Workflow & Workspace-Shared `AGENTS.md`
 
-- **날짜**: 2026-11-29
-- **구분**: 개발·제품
-- **상태**: 채택
+- **Date**: 2026-11-29
+- **Category**: Engineering & Product
+- **Status**: Accepted
 
-## 배경
+## Context
 
-AI와 협업하다 보면 세션이 끊기거나 컨텍스트가 차고, 상황에 따라 Gemini/Antigravity, Claude Code, Codex 등 서로 다른 AI 도구를 번갈아 쓰게 된다. 대화창에만 맥락이 남아 있으면 매번 처음부터 다시 설명해야 하는 손실이 발생한다.
+Development spans multiple sessions and potentially multiple AI agents (Antigravity/Gemini, Claude Code, Codex, Cursor). Context trapped in chat transcripts causes repeated onboarding friction. At the same time, repeating identical workflow instructions across every project under `/Users/a1234/workspace` creates drift.
 
-## 결정
+## Decision
 
-- 저장소 루트의 `AGENTS.md`를 단일 진입 규칙으로 삼고(`CLAUDE.md`는 포인터), `docs/status.md`(현재 상태·다음 할 일), `docs/README.md`(문서 지도·미결 질문), `docs/adr/`(의사결정 기록), `docs/journal.md`(일지) 체계를 의무화한다.
-- 모든 기능·설계 변경 시 코드와 문서를 같은 단위로 갱신한다.
+1. **Workspace Root Rules (`/Users/a1234/workspace/AGENTS.md`)**: Centralize universal workflow standards (repository self-containment, same-commit doc updates, ADR discipline, decision escalation, secret hygiene, and English commit conventions) at the parent workspace directory.
+2. **Project `AGENTS.md` Reference + Standalone Fallback**: Keep `staple/AGENTS.md` focused on Staple's domain rules while explicitly referencing `../AGENTS.md`, accompanied by a concise fallback summary so standalone GitHub clones remain 100% self-explanatory.
 
-## 결과 및 영향
+## Consequences
 
-- 어떤 시점에 어떤 AI가 새로 투입되더라도 `AGENTS.md` → `docs/status.md` 순서로 읽는 것만으로 즉시 작업을 이어갈 수 있다.
+- Shared habits are maintained in one place locally across all workspace projects while `donghoon-dev/staple` stays completely self-contained in English on GitHub.

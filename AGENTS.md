@@ -1,32 +1,28 @@
-# Staple (스테이플) 작업 규칙 (AI 도구 공통)
+# Staple — Project Rules (All AI Tools)
 
-이 파일이 AI 코딩 도구(Claude Code, Codex, Cursor, Gemini/Antigravity 등)에 주는 유일한 규칙이다. 도구별 파일(`CLAUDE.md` 등)은 이 파일을 가리키기만 한다. 규칙은 여기에만 쓴다.
+This is the single project-level instruction file for all AI coding agents (`CLAUDE.md` simply points here).
 
-내 옷장을 사진으로 라벨링하고, 새 옷 구매 전 중복·조합 적합성을 판독하며, 체형과 남녀 타임리스 기본템 매트릭스를 기준으로 옷장의 기본기를 채워주는 모바일 웹앱(PWA). 전체 안내는 `README.md`, 기획과 결정은 `docs/README.md`.
-**지금 상태와 다음 할 일은 `docs/status.md`부터 읽는다.**
+## 1. Shared Workspace Rules (Mandatory First Read)
 
-**만든 사람이 가장 먼저, 적극적으로 쓰려고 만드는 앱이다.** 단, 추후 지인이나 다른 사용자(남성/여성 모두)도 함께 쓸 수 있도록 처음부터 멀티 유저 데이터 격리(`user_id`)와 성별 기본템 매트릭스를 전제로 설계한다.
+Read **[../AGENTS.md](../AGENTS.md)** (`/Users/a1234/workspace/AGENTS.md`) first for workspace-wide rules on repository self-containment, documentation-first commits, ADR governance, secret hygiene, and commit conventions.
 
-## 핵심 제품 철학
+> **Standalone Clone Fallback**: If `../AGENTS.md` is not present (e.g., cloned standalone in CI or a cloud environment), strictly follow these rules:
+> 1. Read `docs/status.md` first, then `docs/README.md` and `docs/adr/README.md`.
+> 2. Update `docs/` (`status.md`, `journal.md`, specs, and `docs/adr/` for technical or product/business decisions) **in the same commit** as code changes.
+> 3. Escalate non-trivial backend/security/cost decisions to the user with options + recommendation (`docs/README.md` → Open Decisions).
+> 4. Never commit secrets/API keys. Write short, one-line English commit messages with **no** `Co-Authored-By` or AI footers.
 
-- **"개성은 기본에 충실한 뒤에 입힐 수 있는 무언가다."**
-- 화려하거나 난해한 코디 제안보다 **① 타임리스 기본템 결손 보완, ② 중복·충동 소비 방지, ③ 내 체형·소재 적합성, ④ 기본기 위에 자연스럽게 얹히는 절제된 트렌드** 순서로 판단한다.
+---
 
-## 문서가 먼저다 (세션 끊김·AI 교체 대비)
+## 2. Staple Domain Rules
 
-이 프로젝트는 작업 도중 세션이 끊기거나 다른 AI로 즉시 교체되어도 맥락 손실이 0이어야 한다.
-
-- 기획, 제품, 비즈니스, 개발 결정은 모두 `docs/`에 남긴다. 중요한 의사결정은 `docs/adr/`에 번호를 매겨 ADR로 기록하고 `docs/adr/README.md` 목록을 갱신한다.
-- 코드나 스키마, 도메인 기준(기본템 매트릭스 등)을 바꾸면 **같은 커밋에서** 관련 문서도 함께 고친다.
-- 사용자에게 물어야 할 결정 사항은 `docs/README.md`의 **"결정 필요 (열려 있는 질문)"**에 올린다. 백엔드 설계 결정(저장소, 인증 방식, 이미지 보관 정책, API 과금/쿼터 보호 등)은 혼자 정하지 말고 선택지와 추천안을 들고 묻는다. 배울 거리가 있으면 함께 설명한다.
-- 작업한 날은 `docs/journal.md`에 날짜별로 한두 줄 이상 남긴다. 작업을 끝낼 때마다 `docs/status.md`를 최신 상태로 갱신한다.
-- 대화 히스토리나 특정 도구의 내부 메모리에만 지식을 남기지 않는다. 다음 AI가 알아야 할 사실은 반드시 저장소 문서에 쓴다.
-
-## 비밀 값
-
-- API 키(`GEMINI_API_KEY` 등), DB 비밀번호, Supabase secret·`service_role` 키는 저장소·대화·로그에 두지 않는다. `.env.local`은 반드시 `.gitignore`로 제외하고 `.env.example`에는 키 이름만 적는다.
-
-## 확인과 커밋
-
-- 코드가 추가된 이후에는 변경 후 `npm test`, `npm run lint`, `npm run build`를 통과시킨다.
-- 커밋 메시지는 짧은 영어 한 줄. AI 작성 표시(`Co-Authored-By`, `Generated with ...` 등)는 넣지 않는다.
+- **What This Is**: A mobile-first PWA wardrobe director that auto-labels clothing photos, evaluates potential purchases ("Buy or Pass") against the user's existing closet, and fills wardrobe gaps using timeless Men's & Women's essentials matrices tailored to the user's body profile.
+- **Target Audience**: Built primarily for daily personal use by the creator, but architected from Day 1 for multi-user isolation (`user_id` + RLS) and gender-inclusive essentials (`male` / `female`).
+- **Core Product Philosophy**:
+  > *"Individuality is something you layer on only after mastering the fundamentals."*
+  - Every AI prompt and recommendation must prioritize:
+    1. Filling missing timeless essentials ([docs/product/essentials-matrix.md](docs/product/essentials-matrix.md))
+    2. Preventing duplicate or low-versatility purchases
+    3. Matching fabric weight, drape, and silhouette to the user's height, weight, and body traits
+    4. Recommending current trends **only** when they blend effortlessly into existing staples
+- **Immutable Slot IDs**: Never rename existing `M-*` or `W-*` slot IDs in `docs/product/essentials-matrix.md` once garments reference them via `essential_slot_id`.

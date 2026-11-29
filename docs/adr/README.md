@@ -1,20 +1,20 @@
-# 의사결정 기록 (ADR)
+# Architecture & Product Decision Records (ADR)
 
-개발 설계와 비즈니스·제품 결정을 모두 여기에 남긴다. 세션이 끊기거나 다른 AI가 이어받아도, 혹은 6개월 뒤의 내가 봐도 "왜 이렇게 결정했지?"에 즉시 답할 수 있게 한다.
+Both engineering architecture choices and product/business decisions live here so any human or AI agent can understand *why* the system is shaped the way it is—months later or in a brand-new session.
 
-## 규칙
+## Conventions
 
-- 파일 이름: `NNNN-짧은-영문-제목.md`. 번호는 늘리기만 한다.
-- 결정을 뒤집을 때는 원래 문서를 지우지 않는다. 새 ADR을 쓰고, 예전 문서 상태를 `대체됨 (→ NNNN)`으로 바꾼다.
-- 구분: `개발`, `제품`(비즈니스·기획 포함), 또는 `개발·제품`.
-- 양식: [template.md](template.md)
+- File naming: `NNNN-short-kebab-title.md` (monotonically increasing).
+- Never delete reversed decisions; mark the old record `Superseded by NNNN` and add a new ADR.
+- Categories: `Engineering`, `Product`, or `Engineering & Product`.
+- Template: [template.md](template.md)
 
-## 목록
+## Index
 
-| 번호 | 제목 | 구분 | 상태 |
+| ID | Title | Category | Status |
 |---|---|---|---|
-| [0001](0001-essentials-first-philosophy.md) | 기본기 우선 철학과 남녀 타임리스 기본템 매트릭스 내장 | 제품 | 채택 |
-| [0002](0002-nextjs-pwa.md) | 앱 형태는 모바일 퍼스트 Next.js PWA로 구축 | 개발·제품 | 채택 |
-| [0003](0003-multi-user-ready-schema.md) | 초기부터 멀티유저(`user_id`) 격리 데이터 구조 채택 | 개발·제품 | 채택 |
-| [0004](0004-gemini-api-and-full-wardrobe-context.md) | Gemini API 우선 채택(모델 추상화) 및 전체 옷장 스냅샷 주입 | 개발 | 채택 |
-| [0005](0005-documentation-first-handoff.md) | 세션 독립적 문서 우선주의 및 멀티 AI 인수인계 규칙 | 개발·제품 | 채택 |
+| [0001](0001-essentials-first-philosophy.md) | Essentials-First Philosophy and Gender-Inclusive Timeless Matrix | Product | Accepted |
+| [0002](0002-nextjs-pwa.md) | Mobile-First Next.js PWA Architecture | Engineering & Product | Accepted |
+| [0003](0003-multi-user-ready-schema.md) | Multi-User Ready Data Isolation (`user_id` + RLS) from Day 1 | Engineering & Product | Accepted |
+| [0004](0004-gemini-api-and-full-wardrobe-context.md) | Gemini API (Provider-Agnostic Adapter) & Full Wardrobe Snapshot Context | Engineering | Accepted |
+| [0005](0005-documentation-first-handoff.md) | Documentation-First Workflow & Workspace-Shared `AGENTS.md` | Engineering & Product | Accepted |

@@ -1,69 +1,71 @@
-# 제품 기획 (Concept & Spec)
+# Product Concept & Specification
 
-## 1. 왜 만드는가 (배경과 철학)
+## 1. Vision & Philosophy
 
-> **"개성은 기본에 충실한 뒤에 입힐 수 있는 무언가다."**
+> *"Individuality is something you layer on only after mastering the fundamentals."*
 
-옷에 대해 깊이 공부하지 않더라도 단정하고 실패 없는 옷장을 만들고 싶다. 많은 사람이 옷장 문을 열었을 때 "입을 옷이 없다"고 느끼는 이유는 옷의 총량이 적어서가 아니라, **서로 자연스럽게 연결해 주는 '기본템(Wardrobe Staples)'이 빠져 있거나 비슷한 옷만 중복 구매했기 때문**이다.
+Most people who stare at a full closet and feel they have "nothing to wear" do not suffer from a shortage of clothes—they suffer from **missing foundational connectors (staples)** and **repeated impulse purchases of similar items**.
 
-**Staple(스테이플)**은 화려한 코디북이나 쇼핑몰 광고 대신 아래 세 가지 질문에 명쾌하게 답해주는 **내 손안의 옷장 디렉터**다.
+**Staple** acts as an objective personal wardrobe director that answers three everyday questions without requiring deep fashion expertise:
 
-1. **내 옷장에 지금 뭐가 있고, 기본기 기준으로 뭐가 비어 있지?**
-2. **지금 매장에서 보고 있는 이 옷, 내 옷장·내 체형 기준으로 사도 될까?**
-3. **이번 계절에 옷을 한두 벌 산다면 어떤 소재·핏의 기본템(또는 무난한 유행템)을 챙겨야 할까?**
-
----
-
-## 2. 누구를 위한 앱인가
-
-- **1순위 사용자**: 만든 사람 본인. 쇼핑할 때나 계절이 바뀔 때 스마트폰 홈 화면에서 바로 켜서 사진을 찍고 물어볼 수 있어야 한다.
-- **확장 가능성**: 추후 지인이나 일반 사용자(남성·여성 모두)가 자기 계정을 만들어 각자의 옷장을 관리할 수 있도록 초기 설계부터 멀티 유저(`user_id`) 격리 구조와 남녀 공통 기본템 기준표를 갖춘다.
+1. **What do I actually own, and which foundational pieces am I missing?**
+2. **Should I buy this item I am looking at right now—or do I already own something too similar?**
+3. **Given my height, weight, and body shape, what fabrics, colors, and silhouettes should I look for next?**
 
 ---
 
-## 3. 핵심 기능 4가지
+## 2. Target Users & Multi-User Readiness
 
-### ① 체형·라이프스타일 기준점 설정 (Profile)
-- 성별 (`male` / `female`) — 적용할 기본템 매트릭스 결정
-- 키(cm), 몸무게(kg), 체형 특징(어깨, 상·하체 발달, 목 길이, 더위·추위 민감도 등 선택 + 자유 메모)
-- 주 생활 반경 비중(출근·비즈니스 캐주얼 vs 편안한 일상 캐주얼)
-- 기피 요소(예: 맨살에 까슬거리는 울 기피, 타이트한 바지 기피 등)
-
-### ② 찍으면 끝나는 자동 옷장 라벨링 (Closet Ingestion)
-- 옷 사진을 찍고(또는 앨범 선택) 짧은 한 줄 설명(예: "작년에 산 헤비 울 네이비 코트")만 덧붙이면 멀티모달 AI가 아래 속성을 자동 추출한다.
-  - 대분류 / 소분류 (예: `아우터` > `발마칸 코트`)
-  - 기본템 매트릭스 슬롯 매핑 (`essential_slot_id` — 예: `M-OUT-01`, 비기본템이면 `null`)
-  - 색상 및 톤 (예: `네이비`, `다크 뉴트럴`)
-  - 소재 및 직조감 (예: `울 혼방`, `탄탄한 옥스포드 코튼`)
-  - 두께감 및 계절 (`봄`, `여름`, `가을`, `겨울`)
-  - 핏/실루엣 (`슬림`, `레귤러`, `세미오버`, `와이드` 등)
-  - 역할 구분: `staple` (핵심 기본템) / `sub_staple` (준기본템) / `accent` (개성·포인트템)
-- 사용자는 추출된 태그 카드만 눈으로 훑고, 틀린 항목이 있을 때만 탭해서 고친 뒤 저장한다.
-
-### ③ '살까 말까' 구매 전 판독기 (Buy-or-Pass)
-- 오프라인 피팅룸이나 온라인 쇼핑몰에서 사고 싶은 옷 사진/캡처를 올리면 내 옷장 전체와 대조해 즉시 판독한다.
-  - **판정 결과**: `추천 (빈 기본기 채움)` / `조건부 추천` / `보류 권장 (중복·조합 낮음)`
-  - **중복 검사**: 이미 보유한 유사 카테고리·컬러·계절 아이템 제시
-  - **즉시 코디 조합**: 내 옷장에 실제로 있는 옷 중 같이 입을 수 있는 조합 2~3가지 제시
-  - **체형·소재 적합성**: 내 키·몸무게·체형 특징 기준 유리한 점과 주의할 점 안내
-
-### ④ 옷장 빈틈 진단 & 기본템·트렌드 추천 (Gap & Advisor)
-- 남녀 타임리스 기본템 매트릭스([essentials-matrix.md](essentials-matrix.md)) 대비 **내 옷장의 기본기 달성도와 비어 있는 필수 슬롯**을 보여준다.
-- "요즘 입을 옷 추천해줘"라고 대뜸 물어도:
-  1. 현재 계절에 비어 있는 **Tier 1 핵심 기본템**을 최우선 제안하고, 내 체형에 맞는 **소재·두께·핏 기준**을 구체적으로 알려준다.
-  2. 기본기가 갖춰진 영역이라면 요즘 유행하는 아이템 중에서도 **내 기존 기본템들과 충돌 없이 자연스럽게 녹아드는 아이템**만 골라 추천한다.
+- **Primary User (MVP)**: The creator, using it actively on mobile at home and in fitting rooms.
+- **Future Expansion**: Friends and broader users (both men and women). Every table, storage path, and domain matrix is isolated by `user_id` and parameterized by `gender` (`male` / `female`) from Day 1.
 
 ---
 
-## 4. 하지 않을 것 (Non-Goals)
+## 3. Four Core Features
 
-- **SNS형 옷장 자랑·피드 기능**: 타인의 피드를 구경하거나 좋아요를 누르는 소셜 기능은 넣지 않는다.
-- **쇼핑몰 어필리에이트 폭격**: 특정 브랜드 상품을 억지로 팔기 위한 무분별한 구매 링크 나열을 지양하고, "어떤 스펙(소재·컬러·핏)의 옷을 골라야 하는지" 기준을 알려주는 데 집중한다.
-- **수동 입력 노가다**: 구매일, 정확한 가격, 브랜드 품번 등을 필수로 요구해 옷 등록 마찰을 높이지 않는다. 사진 한 장으로도 등록 가능해야 한다.
+### F1. Body & Lifestyle Profile
+- **Gender**: `male` / `female` (determines which Essentials Matrix applies)
+- **Physical Metrics**: Height (`cm`), weight (`kg`), and body traits (e.g., broad/narrow shoulders, developed thighs/lower body, neck length, heat/cold sensitivity)
+- **Lifestyle Mix**: Primary dress environment (e.g., business-casual office vs. relaxed daily casual)
+- **Avoidance Preferences**: Fabrics or silhouettes disliked by the user (e.g., scratchy wool against bare skin, overly tight fits)
+
+### F2. Zero-Friction Photo Labeling (Closet Ingestion)
+- **Input**: Smartphone camera photo (or gallery image) + optional free-text note (e.g., *"Heavy navy wool coat from last winter"*).
+- **Automated Multimodal Extraction**:
+  - `category_major` / `category_minor` (e.g., `outerwear` > `balmacaan_coat`)
+  - `essential_slot_id`: Maps to a canonical slot in [essentials-matrix.md](essentials-matrix.md) (e.g., `M-OUT-03`), or `null` for non-staple statement items
+  - `colors`: Primary color and neutral/warm/cool tone (e.g., `["navy", "dark-neutral"]`)
+  - `material`: Estimated fabric and weave (e.g., `wool melton`, `oxford cotton`, `merino knit`)
+  - `weight_level` & `seasons`: `light` | `mid` | `heavy`, plus applicable seasons (`spring`, `summer`, `fall`, `winter`)
+  - `fit`: `slim` | `regular` | `relaxed` | `wide`
+  - `role`: `staple` (core essential) | `sub_staple` (seasonal/situational essential) | `accent` (statement piece)
+- **Review UX**: One-glance tag confirmation where the user taps only what needs tweaking before saving.
+
+### F3. "Buy or Pass" Pre-Purchase Checker
+- **Input**: Photo or store screenshot of a candidate item (+ optional fabric blend or price note).
+- **Structured Verdict**:
+  1. **Verdict Badge**: `Strong Buy (Fills Staple Gap)` | `Conditional Buy` | `Pass (Duplicate / Low Fit)`
+  2. **Overlap Check**: Flags existing closet items sharing the same slot, color family, and season
+  3. **Instant Outfit Pairings**: Lists 2–3 concrete outfits combining the candidate item with garments the user *already owns*
+  4. **Body & Fabric Assessment**: Evaluates how the fabric drape, thickness, and cut interact with the user's height, weight, and body traits
+
+### F4. Wardrobe Gap Audit & Advisor
+- Displays completion progress against **Tier 1 Core Staples** for the user's gender and current season.
+- Handles open-ended prompts (*"What should I buy for spring?"*, *"Recommend a basic top for me"*):
+  1. **First priority**: Missing Tier 1 / seasonal Tier 2 staples, specifying ideal **fabric weight, weave, and silhouette** for the user's body shape.
+  2. **Second priority**: Current trend items filtered strictly to pieces that pair effortlessly with the user's existing neutral foundation.
 
 ---
 
-## 5. 핵심 데이터 모델 초안
+## 4. Non-Goals
+
+- **No Social Feed**: No public closet bragging, follower counts, or social timelines.
+- **No Affiliate Spam**: Focus on *what garment specification (fabric, cut, color) works best* rather than pushing sponsored shopping links.
+- **No Manual Data-Entry Drudgery**: Never force mandatory fields like exact purchase date, SKU, or retail price just to register an item.
+
+---
+
+## 5. Conceptual Data Model
 
 - `profiles`: `user_id (PK)`, `gender`, `height_cm`, `weight_kg`, `body_traits (JSONB)`, `lifestyle`, `avoid_notes`, `created_at`, `updated_at`
 - `garments`: `id (PK)`, `user_id (FK)`, `image_path`, `title`, `category_major`, `category_minor`, `essential_slot_id`, `colors (JSONB)`, `material`, `weight_level`, `seasons (TEXT[])`, `fit`, `role`, `memo`, `archived_at`, `created_at`

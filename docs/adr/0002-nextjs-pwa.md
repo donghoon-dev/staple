@@ -1,27 +1,27 @@
-# 0002. 앱 형태는 모바일 퍼스트 Next.js PWA로 구축
+# 0002. Mobile-First Next.js PWA Architecture
 
-- **날짜**: 2026-11-29
-- **구분**: 개발·제품
-- **상태**: 채택
+- **Date**: 2026-11-29
+- **Category**: Engineering & Product
+- **Status**: Accepted
 
-## 배경
+## Context
 
-집에서 옷장을 촬영해 등록하고, 오프라인 매장 피팅룸에서 사고 싶은 옷을 찍어 즉시 판독받으려면 스마트폰 카메라 접근성과 빠른 실행이 필수다.
+Users need instant smartphone camera access both at home (cataloging garments) and inside retail fitting rooms (Buy-or-Pass checks).
 
-## 검토한 선택지
+## Options Considered
 
-1. **모바일 웹앱 (Next.js 기반 PWA)**: 웹으로 배포하되 스마트폰 홈 화면에 설치해 앱처럼 사용.
-2. **크로스플랫폼 네이티브 앱 (Expo / React Native)**: iOS/Android 네이티브 빌드 및 스토어/TestFlight 배포.
-3. **개인용 클라우드 폴더/노코드 DB (Google Drive / GitHub Repo / Notion + 챗봇 연동)**: 별도 앱 UI 없이 파일 업로드와 프롬프트로 해결.
+1. **Mobile-First Next.js PWA**: Deployed on the web, installable to the mobile home screen with direct camera input.
+2. **Native Cross-Platform App (Expo / React Native)**: Full native binary via TestFlight / App Stores.
+3. **No-Code / Raw Cloud Folder (Google Drive, GitHub Repo, or Notion + Chat UI)**: Manual file uploads and chat prompts without a custom app.
 
-## 결정
+## Decision
 
-**1번(Next.js 기반 모바일 퍼스트 PWA)**을 채택한다.
-- 3번(폴더/노코드)은 매장에서 즉석 촬영·비교하기에 마찰이 너무 크고 추후 타인 확장이 불가능하다.
-- 2번(네이티브 앱)은 초기 빌드·심사·배포 유지보수 비용이 크다.
-- PWA는 URL 접속 후 '홈 화면에 추가'만으로 앱 아이콘 실행과 모바일 카메라 촬영을 바로 지원하며, 코드 수정 즉시 배포된다. (기존 자매 프로젝트 `hankkeut`과 기술 스택이 같아 개발·운영 경험도 재사용할 수 있다.)
+Adopt **Option 1 (Next.js App Router PWA)**.
+- Raw folders/Drive create too much mobile friction in fitting rooms and cannot scale to future users.
+- Native builds introduce store review and build-pipeline overhead before validating daily personal utility.
+- A PWA installs directly to iOS/Android home screens, triggers native mobile camera capture, deploys instantaneously, and shares operational familiarity with sibling workspace projects.
 
-## 결과 및 영향
+## Consequences
 
-- 앱스토어 심사 대기 없이 즉시 실사용을 시작할 수 있다.
-- 모바일 브라우저에서도 카메라 촬영 시 해상도 리사이즈/압축 처리(업로드 속도 및 토큰 절약)를 클라이언트 단에서 신경 써야 한다.
+- Zero store-approval bottleneck for daily personal testing.
+- Must implement client-side image resizing/compression so high-resolution phone photos upload quickly over cellular connections.

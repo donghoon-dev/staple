@@ -1,15 +1,14 @@
-# 이름 결정 기록
+# Naming Record
 
-## 확정 이름
+## Chosen Name
 
-- 영문 표기 / 저장소 이름: **`Staple` (`staple`)**
-- 한글 표기: **`스테이플`**
-- 선정 이유:
-  1. 영어권 패션에서 시대를 타지 않는 옷장 필수 기본템을 **Wardrobe Staples**라고 부른다. 단어 뜻 자체가 제품의 정체성('기본템')과 정확히 일치한다.
-  2. 한글 3음절(`스테이플`), 영문 2음절(`Sta-ple`)로 짧고 발음이 명쾌하며 스마트폰 홈 화면(PWA 아이콘)에 두었을 때 잘리지 않는다.
+- **Name / Repository Slug**: **`Staple` (`staple`)**
+- **Rationale**:
+  1. In classic menswear and womenswear, *wardrobe staples* refers directly to timeless, versatile foundational garments—capturing the exact mission of the product.
+  2. Short, memorable (two syllables in English, three in Korean: `스테이플`), and fits cleanly under a mobile home-screen PWA icon without truncation.
 
-## 검토했던 차순위 후보
+## Evaluated Alternatives
 
-- **`Basenote` (`베이스노트`)**: 향수에서 탑노트(개성)가 날아간 뒤에도 끝까지 중심을 잡아주는 바닥 향이라는 은유가 훌륭했으나, 음절 길이가 상대적으로 길어 차순위로 보류.
-- **`날실` (`nalsil`)**: 직물을 짤 때 먼저 세로로 걸어두는 기준 실이라는 순우리말 후보.
-- ~~`gibon` (`기본`)~~: 영문 표기가 긴팔원숭이(`gibbon`)를 연상시키고 감성이 부족해 기각.
+- **`Basenote`**: Inspired by fragrance base notes that anchor top notes (individuality). Strong metaphor, held as runner-up due to slightly longer syllable length.
+- **`Nalsil` (`날실`)**: Korean word for warp threads—the structural lengthwise threads stretched on a loom before weaving weft patterns.
+- ~~`gibon` (`기본`)~~: Rejected due to visual/phonetic similarity to *gibbon* in English and flat brand feel.

@@ -1,44 +1,43 @@
-# 현재 상태 및 다음 할 일 (Status)
+# Current Status & Next Steps
 
-- **최종 갱신**: 2026-11-29
-- **현재 단계**: **Phase 0 완료 (기획·아키텍처·기본템 매트릭스 확정)** → **Phase 1 준비 (Next.js PWA + DB 스캐폴딩)**
-
----
-
-## 1. 지금까지 완료된 것
-
-- [x] 제품 비전 및 4대 핵심 기능 정의 ([product/concept.md](product/concept.md))
-  - 체형·취향 프로필 / 사진 자동 라벨링 옷장 DB / '살까 말까' 구매 전 판독기 / 기본템 빈틈 진단 및 추천
-- [x] 프로젝트 이름 확정: **`Staple` (`스테이플`)** ([product/naming.md](product/naming.md))
-- [x] 핵심 기술·비즈니스 의사결정 5건 기록 ([adr/README.md](adr/README.md))
-  - 기본기 우선주의(0001), Next.js PWA(0002), 멀티유저 `user_id` 격리 스키마(0003), Gemini API + 전체 옷장 스냅샷 주입(0004), 문서 우선 인수인계 체계(0005)
-- [x] 남성(22종)·여성(25종) 타임리스 기본템 매트릭스 v1 수립 ([product/essentials-matrix.md](product/essentials-matrix.md))
-- [x] `/Users/a1234/workspace/staple` 저장소 생성 및 Git 초기화
+- **Last Updated**: 2026-11-29
+- **Current Phase**: **Phase 0 Complete (Product Spec, ADRs, Essentials Matrix, GitHub Repo)** → **Ready for Phase 1 (Next.js PWA Scaffolding)**
 
 ---
 
-## 2. 사람이 준비하거나 결정할 일 (Action Needed)
+## 1. Completed
 
-1. **Google AI Studio API 키 준비 (`GEMINI_API_KEY`)**:
-   - [Google AI Studio](https://aistudio.google.com/)에서 무료 티어 API 키 발급 또는 Google AI Pro 구독자의 월 $10 크레딧 연결 (실제 AI 호출 구현 단계에서 `.env.local`에 주입)
-2. **Supabase 프로젝트 생성 여부 확인**:
-   - 새 Supabase 프로젝트(무료 티어)를 하나 파서 연결할지, 초기 UI 프로토타이핑 동안 로컬 Mock 저장소 어댑터로 먼저 화면 흐름부터 검증할지 선택
-3. **열려 있는 설계 질문 확인**:
-   - [docs/README.md](README.md)의 "결정 필요" 항목(인증 방식, 이미지 리사이즈/누끼 여부) 방향 확인
+- [x] Defined product philosophy (*fundamentals before individuality*), 4 core features, non-goals, and conceptual data model ([product/concept.md](product/concept.md))
+- [x] Finalized project name: **`Staple`** ([product/naming.md](product/naming.md))
+- [x] Recorded initial Architecture & Product Decision Records (`ADR 0001`–`0005`) ([adr/README.md](adr/README.md))
+- [x] Authored timeless Men's (22 slots) and Women's (25 slots) Essentials Matrix v1 with color and fabric guidelines ([product/essentials-matrix.md](product/essentials-matrix.md))
+- [x] Extracted shared cross-project rules into `/Users/a1234/workspace/AGENTS.md` and linked `staple/AGENTS.md`
+- [x] Initialized Git repository and connected remote (`https://github.com/donghoon-dev/staple.git`)
 
 ---
 
-## 3. 다음 작업 순서 (Next Steps — Phase 1 MVP)
+## 2. Human Action Items
 
-새로운 세션이나 다른 AI가 이어받을 경우 아래 순서대로 제안·진행한다.
+1. **Prepare Gemini API Key (`GEMINI_API_KEY`)**:
+   - Generate an API key in [Google AI Studio](https://aistudio.google.com/) (either Free Tier or linked to the monthly $10 Google AI Pro credit so personal photos are excluded from model training). Needed once we wire up Step 3 below.
+2. **Confirm Backend Rollout Timing (Supabase)**:
+   - Decide whether to create a free-tier Supabase project right away for Phase 1, or scaffold the UI + repository interface with a local mock adapter first and connect Supabase in Step 4.
+3. **Review Open Decisions**:
+   - Confirm preferences on Auth method and garment image handling in [docs/README.md](README.md#open-decisions).
 
-1. **Step 1 — Next.js (App Router, TypeScript, Tailwind CSS) + PWA 기본 골격 세팅**
-   - 모바일 하단 탭 네비게이션 (`내 옷장` / `살까 말까 판독` / `옷 등록(+)` / `기본기·추천` / `내 체형 프로필`)
-   - `manifest.webmanifest` 및 모바일 뷰포트 최적화
-2. **Step 2 — 도메인 타입 및 기본템 매트릭스 상수 모듈화**
-   - `docs/product/essentials-matrix.md`의 남녀 Tier 1·2 슬롯을 TypeScript 데이터(`src/data/essentials-matrix.ts`)와 스키마(Zod)로 코드화
-3. **Step 3 — AI 어댑터 및 Gemini 멀티모달 프롬프트 구현**
-   - ① 옷 사진 → 구조화된 라벨 JSON 추출 API
-   - ② 구매 후보 사진 + 프로필 + 전체 옷장 JSON → 추천/중복/코디 판독 API
-   - ③ 프로필 + 전체 옷장 JSON + 기본템 매트릭스 → 빈틈 진단 및 체형 맞춤 소재·아이템 추천 API
-4. **Step 4 — Supabase 연동 (`profiles`, `garments`, `purchase_checks` 테이블 + Private Storage + RLS)**
+---
+
+## 3. Next Engineering Steps (Phase 1 MVP)
+
+Any agent picking up from this point should proceed in this order:
+
+1. **Step 1 — Scaffold Next.js (App Router, TypeScript, Tailwind CSS) + Mobile PWA Shell**
+   - Mobile bottom navigation (`Closet` / `Check Buy` / `Add (+)` / `Gap & Guide` / `Profile`)
+   - Configure `manifest.webmanifest`, icons, and mobile camera capture ergonomics
+2. **Step 2 — Codify Domain Types & Essentials Matrix**
+   - Translate [product/essentials-matrix.md](product/essentials-matrix.md) into strongly typed TypeScript constants (`src/data/essentials-matrix.ts`) and Zod schemas
+3. **Step 3 — Implement Provider-Agnostic AI Layer & Gemini Multimodal Prompts**
+   - Garment photo + quick memo → structured label extraction JSON
+   - Candidate item photo + body profile + full closet snapshot JSON → Buy-or-Pass verdict, duplicate detection, and outfit pairings
+   - Body profile + full closet snapshot JSON + Essentials Matrix → missing staple prioritization & body-appropriate fabric/silhouette advice
+4. **Step 4 — Wire Up Supabase (`profiles`, `garments`, `purchase_checks` + Private Storage + RLS)**
