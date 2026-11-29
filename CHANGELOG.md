@@ -2,6 +2,15 @@
 
 User-facing release notes. The in-app copy lives in `src/data/changelog.ts` and must match this file and `package.json` (`npm test` checks it). Versioning rules: [ADR 0009](docs/adr/0009-versioning-and-roadmap.md).
 
+## v0.6.0 (2026-11-30)
+
+Personalized recommendations.
+
+- Gap & Guide now ranks your top missing essentials by season, foundation tier, category balance, lifestyle, and how well they pair with pieces you already own.
+- Generate body- and closet-tailored fit, fabric, and color specs plus concrete outfit pairings with clickable items from your closet — cached automatically until your closet or profile changes.
+- Jump straight from any recommendation card into Buy or Pass with the recommended spec pre-filled as your note.
+- Added an expandable Tier 2 checklist on Gap & Guide so you can track seasonal and refined staples alongside Tier 1.
+
 ## v0.5.2 (2026-11-30)
 
 Photo crop, price & purchase date.

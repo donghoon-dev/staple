@@ -1,8 +1,8 @@
 # Current Status & Next Steps
 
 - **Last Updated**: 2026-11-30
-- **Current Version**: **v0.5.2** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); next release 0.6.0 = Personalized recommendations, 0.7.0 = Personal essentials matrix per [ADR 0014](adr/0014-recommendations-and-personal-matrix.md))
-- **Current Phase**: **Phase 1 In Progress** — Steps 1–4, background labeling (0.3.0), Korean UI (0.4.0), Buy or Pass (0.5.0), saved-garment editing (0.5.1), and photo crop + price/date (0.5.2) done; **next: apply v0.5.2 SQL migration in Supabase, push, real-phone check, then 0.6.0**
+- **Current Version**: **v0.6.0** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); next release 0.7.0 = Personal essentials matrix per [ADR 0014](adr/0014-recommendations-and-personal-matrix.md))
+- **Current Phase**: **Phase 1 In Progress** — Steps 1–4, background labeling (0.3.0), Korean UI (0.4.0), Buy or Pass (0.5.0), saved-garment editing (0.5.1), photo crop + price/date (0.5.2, deployed), and Personalized Recommendations (0.6.0, ready to push) done; **next: push 0.6.0, real-phone check, then 0.7.0 Personal Essentials Matrix**
 
 ---
 
@@ -35,10 +35,15 @@
   - `src/app/drafts/actions.ts`: upload, status (polling + recovery kick), confirm (draft id → garment id, then next ready draft), discard, re-label with note.
   - `/add` (`add-photos.tsx`): multi-select / repeated camera shots, sequential downscale + upload. Old single-photo form and `labelGarmentAction` removed; `LabelReview` moved to `src/components/`.
   - Closet "Needs review" row (`drafts-row.tsx`), `/closet/review/[id]` (form keyed by draft id). Global `ToastHost` + `DraftWatcher` (polls every 3s only while drafts are queued/labeling, refreshes Closet, toasts ready count).
+- [x] **v0.6.0 — Personalized recommendations (`/gaps` → `/check`)** ([ADR 0014](adr/0014-recommendations-and-personal-matrix.md))
+  - Deterministic ranking (`rankRecommendationCandidates` in `src/domain/gaps.ts`) ranks missing Tier 1 & Tier 2 slots by tier, current/upcoming season, category balance (`category_gap`), lifestyle affinity (`lifestyle_match`), and complementary closet pairings (`versatile_pairings`), with single-category saturation capping.
+  - Deterministic fingerprint (`recommendationStateKey`) hashes profile + active garments + season + locale across client & server so AI recommendations cache cleanly in `localStorage` without extra DB tables or redundant Gemini calls (with stale-state detection & on-demand refresh).
+  - Text-only `recommendEssentials` added to `WardrobeAIProvider`, `GeminiProvider` (optional image in `generate()`), `MockProvider`, `prompts.ts`, and `output.ts` (`parseRecommendationPlan`, `recommendationPlanJsonSchema`) with `RecommendationPlanSchema` validation and closet-ID sanitization.
+  - Server Action `generateRecommendationsAction` (`src/server/recommendation-actions.ts`), `/gaps` UI (`recommendations-section.tsx` + expandable Tier 2 checklist in `gap-audit.tsx`), and `/check` query-param pre-fill (`?slot=…&note=…` with dismissible target banner in `buy-or-pass.tsx`).
 - [x] **v0.5.2 — Photo crop, optional price & purchase date**
   - Touch/mouse `ImageCropperModal` (`src/components/image-cropper.tsx`) + `cropImageForAI` (`src/lib/downscale-image.ts`) with corner handles, box drag, and 1-tap `Full / Upper / Lower / Shoes` presets.
   - Wired into `/check` (`PhotoCapture` `enableCrop`), `/add` (`Crop & add 1 photo`), `/closet/review/[id]` (`replaceDraftPhotoAction`), and `/closet/[id]` (`replaceGarmentPhotoAction`, uploads to a fresh storage path to work cleanly with INSERT+DELETE RLS and bust caches, then removes the previous file).
-  - Optional `price` (free text + quick range chips) and `purchased_on` (native calendar `<input type="date">`) via `GarmentMetaFields` (`src/components/garment-meta-fields.tsx`), schema `supabase/migrations/20261130000000_garment_price_and_purchase_date.sql` (**pending SQL Editor apply before deploy**).
+  - Optional `price` (free text + quick range chips) and `purchased_on` (native calendar `<input type="date">`) via `GarmentMetaFields` (`src/components/garment-meta-fields.tsx`), schema `supabase/migrations/20261130000000_garment_price_and_purchase_date.sql` (applied & deployed).
   - Closet grid cards now display the category label alongside the staple slot.
 - [x] **v0.5.1 — Edit saved garments (`/closet/[id]`)**
   - Added in-place editing on `/closet/[id]` (`GarmentDetailClient` reusing `LabelReview` + note textarea) and `updateGarmentAction` (`src/app/[lang]/closet/actions.ts`, `garmentUpdateToRow` in `src/server/rows.ts`), revalidating Closet, detail, Gap & Guide, and Buy or Pass.
@@ -68,7 +73,7 @@
 
 ## 2. Verification State (Resume Here)
 
-- `npm test` ✅ 44 tests (v0.5.2). `npm run lint` ✅. `npm run typecheck` ✅. `npm run build` ✅ (clean `.next`; the earlier Turbopack CSS failure only occurred from a dirty `.next` cache).
+- `npm test` ✅ 50 tests (v0.6.0). `npm run lint` ✅. `npm run typecheck` ✅. `npm run build` ✅ (clean `.next`; the earlier Turbopack CSS failure only occurred from a dirty `.next` cache).
 - **v0.5.0 locally**: unit tests (AI prompt locale, `MockProvider` overlap/pairing/Korean output, `purchase_checks` row round-trip, changelog sync), lint, typecheck, and production build all pass; signed-in end-to-end check on `/check` (real Gemini + Supabase Storage + `purchase_checks` table) pending live browser/phone test.
 - `/add` verified end-to-end in a desktop browser with the mock provider **and with real Gemini** (`.env.local` key; synthetic navy tee → "Plain Navy Crewneck T-Shirt", `M-TOP-01`, served by `gemini-3.5-flash` after `3.8-flash` was overloaded, ~30s).
 - Free-tier Gemini is flaky right now (2.5-flash retired for new users; 3.8/3.7-flash 503 or hang; 3.5-flash-lite consistently ~1s). See ADR 0006 consequences.
@@ -89,7 +94,7 @@
 3. ~~Vercel~~ ✅ deployed ([ADR 0007](adr/0007-vercel-hosting.md)). Env var changes need a **Redeploy** to take effect. `GEMINI_API_KEY` is set for Production and Preview.
 4. ~~Supabase + Google sign-in~~ ✅ console setup done ([ADR 0008](adr/0008-supabase-google-auth.md)): project `staple` (ref `wazkqsglzhjnktwnaidu`, Seoul), Google provider enabled, URL config set, `NEXT_PUBLIC_SUPABASE_*` in `.env.local` and Vercel (all environments). Google consent screen is **In production** (Branding: home `https://staple-rose.vercel.app`, privacy `/privacy`, authorized domains `staple-rose.vercel.app` + Supabase ref domain), so any Google account can sign in.
 5. ~~Open Decision #5~~ ✅ client downscale + private bucket ([ADR 0010](adr/0010-garment-image-storage.md)).
-6. **Apply v0.5.2 migration in Supabase SQL Editor** before pushing `v0.5.2`: run `supabase/migrations/20261130000000_garment_price_and_purchase_date.sql` (adds nullable `price` and `purchased_on` columns to `public.garments`).
+6. ~~Apply v0.5.2 migration in Supabase SQL Editor~~ ✅ applied & deployed (`20261130000000_garment_price_and_purchase_date.sql`).
 
 ---
 
@@ -99,9 +104,8 @@
    - If latency stays ~30s, reorder `GEMINI_MODEL` (e.g. `gemini-3.5-flash-lite` first) or move to the paid tier.
 2. **Prompt check with real photos**: label 3–5 real garments; tune `src/ai/prompts.ts` if slot matching/tone is off; revisit model order if latency stays high.
 3. **Verify 0.2.0 on production + phone**: Google sign-in from the home-screen PWA on iOS (must return into the PWA, ADR 0008), profile save, add → save → closet grid → delete.
-4. **v0.6.0 — Personalized recommendations on `/gaps`** ([ADR 0014](adr/0014-recommendations-and-personal-matrix.md)): deterministic ranking (season, tier, category balance, lifestyle) + AI body-tailored fabric/fit/color specs and closet pairings (cached), linked into `/check`.
-5. **v0.7.0 — Personal Essentials Matrix overlay** ([ADR 0014](adr/0014-recommendations-and-personal-matrix.md)): hide/promote standard slots, custom `U-<id>` slots (DB check regex migration + dynamic AI slot schema), direct toggles + structured AI diff proposals.
-6. Optionally add offline/service worker later.
+4. **v0.7.0 — Personal Essentials Matrix overlay** ([ADR 0014](adr/0014-recommendations-and-personal-matrix.md)): hide/promote standard slots, custom `U-<id>` slots (DB check regex migration + dynamic AI slot schema), direct toggles + structured AI diff proposals.
+5. Optionally add offline/service worker later.
 6. **Photo storage capacity check & optional WebP downscale** ([ADR 0010](adr/0010-garment-image-storage.md), [ADR 0013](adr/0013-keep-supabase-primary-defer-drive-backup.md); not urgent). Photos are already downscaled before upload (`src/lib/downscale-image.ts`, longest edge ≤1280px, JPEG ≤900 KB); only that JPEG is stored in the private `garments` bucket, never the original. To do when convenient:
    - Measure real stored sizes (Supabase dashboard → Storage → `garments`, or list object sizes) and estimate how many garments fit in the free 1 GB.
    - Switch client downscale to ~1024px WebP (~50–90 KB/photo) if tighter headroom is wanted; verify Gemini tag quality is unchanged.

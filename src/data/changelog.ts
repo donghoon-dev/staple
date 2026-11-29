@@ -16,6 +16,26 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.6.0",
+    date: "2026-11-30",
+    title: "Personalized recommendations",
+    items: [
+      "Gap & Guide now ranks your top missing essentials by season, foundation tier, category balance, lifestyle, and how well they pair with pieces you already own.",
+      "Generate body- and closet-tailored fit, fabric, and color specs plus concrete outfit pairings with clickable items from your closet — cached automatically until your closet or profile changes.",
+      "Jump straight from any recommendation card into Buy or Pass with the recommended spec pre-filled as your note.",
+      "Added an expandable Tier 2 checklist on Gap & Guide so you can track seasonal and refined staples alongside Tier 1.",
+    ],
+    ko: {
+      title: "체형·옷장 맞춤 추천",
+      items: [
+        "빈칸 가이드에서 계절, 기본기 단계, 카테고리 균형, 라이프스타일, 보유 옷과의 코디 호환성을 바탕으로 다음에 채울 기본템 우선순위를 추천해요.",
+        "내 키·몸무게·체형 특징·피하고 싶은 항목에 맞춘 추천 핏·소재·색상 스펙과 가진 옷 코디 조합(눌러서 옷장으로 이동)을 생성하고, 옷장이나 프로필이 바뀌기 전까지 자동으로 캐시해요.",
+        "추천 카드에서 바로 '이 기준으로 살까 말까'를 누르면 추천 스펙이 메모에 자동 입력된 상태로 살까 말까 화면으로 연결돼요.",
+        "빈칸 가이드에 2단계 계절·확장 기본템 체크리스트도 펼쳐 볼 수 있게 추가했어요.",
+      ],
+    },
+  },
+  {
     version: "0.5.2",
     date: "2026-11-30",
     title: "Photo crop, price & purchase date",

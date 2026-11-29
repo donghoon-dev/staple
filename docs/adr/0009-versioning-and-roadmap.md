@@ -31,7 +31,7 @@ Staple is now deployed and used on a phone, and features will land one at a time
 | **0.3.0** (shipped 2026-11-29) | Add many photos at once, background labeling with a review queue, faster model order | ADR 0011, ADR 0006 update |
 | **0.4.0** (shipped 2026-11-29) | Korean UI (default) with an English switch | ADR 0012 |
 | **0.5.0** (shipped 2026-11-30) | Buy or Pass against the saved closet and profile | Wire `/check` to `analyzePurchase` |
-| **0.6.0** | Personalized recommendations on Gap & Guide: prioritized next buys (rules) + body-tailored fabric/fit/color specs & closet pairings (AI) → linked to `/check` | [ADR 0014](0014-recommendations-and-personal-matrix.md) |
+| **0.6.0** (shipped 2026-11-30) | Personalized recommendations on Gap & Guide: prioritized next buys (rules) + body-tailored fabric/fit/color specs & closet pairings (AI) → linked to `/check` | [ADR 0014](0014-recommendations-and-personal-matrix.md) |
 | **0.7.0** | Personal Essentials Matrix: hide/promote standard slots, add custom `U-<id>` slots via overlay, plus structured AI adjustment proposals | [ADR 0014](0014-recommendations-and-personal-matrix.md) |
 | **1.0.0** | The daily loop (add → closet → gaps/recommendations → buy or pass) is reliable on a real phone: paid Gemini tier, acceptable latency, offline shell, data deletion in-app | — |
 | **Post-1.0** | Matrix preset sharing & import (reusing 0.7.0 overlay schema), optional Google Drive backup/export ([ADR 0013](0013-keep-supabase-primary-defer-drive-backup.md)) | [ADR 0013](0013-keep-supabase-primary-defer-drive-backup.md), [ADR 0014](0014-recommendations-and-personal-matrix.md) |
