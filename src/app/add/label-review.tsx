@@ -1,0 +1,191 @@
+"use client";
+
+import { SEASONS, getSlotsFor } from "@/data/essentials-matrix";
+import {
+  CategoryMajorSchema,
+  ColorToneSchema,
+  FitSchema,
+  GarmentRoleSchema,
+  WeightLevelSchema,
+  type Gender,
+  type GarmentLabel,
+} from "@/domain/schemas";
+import { Segmented } from "@/components/segmented";
+
+const LOW_CONFIDENCE = 0.6;
+const pretty = (v: string) => v.replaceAll("_", " ");
+
+const inputCls =
+  "w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base focus:border-foreground focus:outline-none";
+
+/** Editable AI tags. The user only taps what looks off (concept.md F2). */
+export function LabelReview({
+  label,
+  gender,
+  provider,
+  onChange,
+}: {
+  label: GarmentLabel;
+  gender: Gender;
+  provider: string;
+  onChange: (next: GarmentLabel) => void;
+}) {
+  const set = <K extends keyof GarmentLabel>(key: K, value: GarmentLabel[K]) =>
+    onChange({ ...label, [key]: value });
+  const slots = getSlotsFor(gender);
+  const lowConfidence = label.confidence !== undefined && label.confidence < LOW_CONFIDENCE;
+
+  return (
+    <section className="space-y-4 rounded-2xl border border-border bg-surface p-4">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm font-semibold">Review tags</p>
+        <span className="rounded-full bg-border px-2 py-0.5 font-mono text-[10px] text-muted">{provider}</span>
+      </div>
+
+      {provider === "mock" && (
+        <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+          Mock AI (no GEMINI_API_KEY): tags are guessed from your note, not the photo.
+        </p>
+      )}
+      {lowConfidence && (
+        <p className="rounded-xl bg-accent/10 px-3 py-2 text-xs">
+          Low confidence ({Math.round(label.confidence! * 100)}%) — double-check these tags.
+        </p>
+      )}
+
+      <Field label="Name">
+        <input className={inputCls} value={label.title} onChange={(e) => set("title", e.target.value)} />
+      </Field>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Category">
+          <Select
+            value={label.categoryMajor}
+            options={CategoryMajorSchema.options}
+            onChange={(v) => set("categoryMajor", v)}
+          />
+        </Field>
+        <Field label="Type">
+          <input
+            className={inputCls}
+            value={label.categoryMinor}
+            onChange={(e) => set("categoryMinor", e.target.value)}
+          />
+        </Field>
+      </div>
+
+      <Field label="Essentials slot">
+        <select
+          className={inputCls}
+          value={label.essentialSlotId ?? ""}
+          onChange={(e) => set("essentialSlotId", (e.target.value || null) as GarmentLabel["essentialSlotId"])}
+        >
+          <option value="">None (non-essential)</option>
+          {slots.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.id} · {s.item}
+            </option>
+          ))}
+        </select>
+      </Field>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Main color">
+          <input
+            className={inputCls}
+            value={label.colors.primary}
+            onChange={(e) => set("colors", { ...label.colors, primary: e.target.value })}
+          />
+        </Field>
+        <Field label="Tone">
+          <Select
+            value={label.colors.tone}
+            options={ColorToneSchema.options}
+            onChange={(v) => set("colors", { ...label.colors, tone: v })}
+          />
+        </Field>
+      </div>
+
+      <Field label="Material">
+        <input className={inputCls} value={label.material} onChange={(e) => set("material", e.target.value)} />
+      </Field>
+
+      <Field label="Weight">
+        <Segmented
+          value={label.weightLevel}
+          options={WeightLevelSchema.options.map((v) => ({ value: v, label: pretty(v) }))}
+          onChange={(v) => set("weightLevel", v)}
+        />
+      </Field>
+
+      <Field label="Seasons">
+        <div className="flex flex-wrap gap-2">
+          {SEASONS.map((s) => {
+            const on = label.seasons.includes(s);
+            return (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={on}
+                onClick={() => {
+                  const next = on ? label.seasons.filter((x) => x !== s) : [...label.seasons, s];
+                  if (next.length) set("seasons", SEASONS.filter((x) => next.includes(x)));
+                }}
+                className={`min-h-9 rounded-full border px-3 text-xs font-medium ${
+                  on ? "border-foreground bg-foreground text-background" : "border-border text-muted"
+                }`}
+              >
+                {s}
+              </button>
+            );
+          })}
+        </div>
+      </Field>
+
+      <Field label="Fit">
+        <Segmented
+          value={label.fit}
+          options={FitSchema.options.map((v) => ({ value: v, label: v }))}
+          onChange={(v) => set("fit", v)}
+        />
+      </Field>
+
+      <Field label="Role">
+        <Segmented
+          value={label.role}
+          options={GarmentRoleSchema.options.map((v) => ({ value: v, label: pretty(v) }))}
+          onChange={(v) => set("role", v)}
+        />
+      </Field>
+    </section>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="block">
+      <span className="mb-1.5 block text-xs font-medium text-muted">{label}</span>
+      {children}
+    </div>
+  );
+}
+
+function Select<T extends string>({
+  value,
+  options,
+  onChange,
+}: {
+  value: T;
+  options: readonly T[];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <select className={inputCls} value={value} onChange={(e) => onChange(e.target.value as T)}>
+      {options.map((o) => (
+        <option key={o} value={o}>
+          {pretty(o)}
+        </option>
+      ))}
+    </select>
+  );
+}

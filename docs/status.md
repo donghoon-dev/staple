@@ -1,7 +1,7 @@
 # Current Status & Next Steps
 
 - **Last Updated**: 2026-11-29
-- **Current Phase**: **Phase 1 In Progress** — Step 1 (PWA shell) and Step 2 (domain types + matrix) done; **next: Step 3 (AI layer)**
+- **Current Phase**: **Phase 1 In Progress** — Steps 1–3 done (PWA shell, domain types, AI layer, verified against real Gemini); **next: Vercel deploy, then Step 4 (Supabase)**
 
 ---
 
@@ -14,35 +14,43 @@
 - [x] **Step 1 — Next.js PWA shell**
   - Next.js 16.4 (App Router, `cacheComponents`, Turbopack), React 19.3, Tailwind v4, TypeScript, npm.
   - `src/app/manifest.ts`, icons generated from `scripts/icon.svg` (`npm run icons` → `public/icons/*`, `src/app/apple-icon.png`, `src/app/icon.svg`).
-  - Mobile layout with safe-area insets + fixed bottom nav (`src/components/bottom-nav.tsx`): `/closet`, `/check`, `/add` (center +), `/gaps`, `/profile`. `/` redirects to `/closet`.
+  - Mobile layout with safe-area insets + fixed bottom nav (`src/components/bottom-nav.tsx`): `/closet`, `/check`, `/add` (center +), `/gaps`, `/profile`. `/` → `/closet` via `redirects()` in `next.config.ts`.
   - `src/components/photo-capture.tsx`: "Take photo" (`capture="environment"`) + "From library" with blob preview.
-  - Pages are UI placeholders except `/gaps`, which renders a live Tier 1 audit from the matrix (empty closet, gender/season toggles).
+  - Pages are UI placeholders except `/gaps` (live Tier 1 audit) and `/add` (AI labeling, see Step 3).
 - [x] **Step 2 — Domain types & matrix**
   - `src/data/essentials-matrix.ts`: all 47 slots typed (`EssentialSlotId` union, `getSlotsFor`, `isEssentialSlotId`, duplicate-exempt base tees).
   - `src/domain/schemas.ts`: Zod 4 schemas for Profile, GarmentLabel (AI output), Garment, PurchaseAnalysis/PurchaseCheck. See [product/domain-schema.md](product/domain-schema.md).
   - `src/domain/gaps.ts`: `seasonForDate`, `buildGapReport` (in-season missing first), `isDuplicateRisk` (matrix §4.2).
-  - Vitest (`npm test`): 10 tests passing (matrix counts/ID integrity, gap ordering, duplicate rule, schema slot validation).
+- [x] **Step 3 — Provider-agnostic AI layer** ([product/ai-layer.md](product/ai-layer.md), [ADR 0006](adr/0006-ai-layer-implementation.md))
+  - `src/ai/`: `WardrobeAIProvider` interface, `GeminiProvider` (REST, constrained JSON, `server-only`, model fallback chain + retry), `MockProvider` (used when no key in dev or `AI_PROVIDER=mock`), prompts with gender matrix digest, compact closet/profile snapshot serializers, Zod-gated output parsing.
+  - `/add`: photo → client downscale (`src/lib/downscale-image.ts`, ≤1280px JPEG) → `labelGarmentAction` server action → editable `LabelReview` (slot, colors, tone, weight, seasons, fit, role). Save button disabled until Step 4. Gender is a temporary toggle on the page.
+  - `analyzePurchase` implemented in both providers but **not wired to `/check`** yet.
+  - Shared `src/components/segmented.tsx` (extracted from `/gaps`). `.env.example` added.
 
 ## 2. Verification State (Resume Here)
 
-- `npm test` ✅ passing. `npm run lint` ✅ clean.
-- `npm run build` ❌ **blocker to fix first**: Turbopack internal error while processing `src/app/globals.css` via the scaffolded `@tailwindcss/turbopack` loader rule in `next.config.ts` (`node process exited before we could connect … Failed to write app endpoint /page`). Try: run `npm run dev` to see if it reproduces; check `node_modules/next/dist/docs/` for the Tailwind setup in this Next version; try removing the `turbopack.rules["*.css"]` block and using `@tailwindcss/postcss` + `postcss.config.mjs` instead. (Local Node is v26.5 — also worth testing on Node 24 LTS.)
-- Builds need network for `next/font/google` (Geist).
-- `npx tsc --noEmit` errors with `Cannot find name 'LayoutProps'` until Next typegen runs; run `npm run build` (or `npx next typegen`) first, then typecheck.
-- Not yet tested on a real phone (install to home screen, camera capture).
+- `npm test` ✅ 21 tests. `npm run lint` ✅. `npx tsc --noEmit` ✅. `npm run build` ✅ (clean `.next`; the earlier Turbopack CSS failure did not reproduce with no config change — if it returns, try `@tailwindcss/postcss` + `postcss.config.mjs` per `node_modules/next/dist/docs/01-app/01-getting-started/11-css.md`).
+- `/add` verified end-to-end in a desktop browser with the mock provider **and with real Gemini** (`.env.local` key; synthetic navy tee → "Plain Navy Crewneck T-Shirt", `M-TOP-01`, served by `gemini-3.5-flash` after `3.8-flash` was overloaded, ~30s).
+- Free-tier Gemini is flaky right now (2.5-flash retired for new users; 3.8/3.7-flash 503 or hang; 3.5-flash-lite consistently ~1s). See ADR 0006 consequences.
+- **Not yet verified**: real garment photos (prompt quality), real-phone camera/HEIC + home-screen install, Vercel deploy.
+- Builds need network for `next/font/google` (Geist). Run `npm run dev` via `.claude/launch.json` (`dev`).
 
 ---
 
 ## 3. Human Action Items
 
-1. **Prepare `GEMINI_API_KEY`** (Google AI Studio) — required for Step 3. Put it in `.env.local` (git-ignored; `.env.example` is allowed).
-2. **Supabase timing** — create a free-tier project now, or keep a local mock repository until Step 4.
-3. **Open Decisions** in [README.md](README.md#open-decisions): Auth method (#4), image pipeline (#5; `PhotoCapture` currently uploads nothing and does no resizing).
+1. ~~`GEMINI_API_KEY`~~ ✅ in `.env.local` (AI Studio project `staple`, key `staple-local`).
+2. **Move the `staple` AI Studio project to the paid tier** before sending real photos/body data: claim the Google AI Pro $10/month Cloud credit (Google Developer Program), link the billing account to project `staple`, set a budget alert. Free-tier prompts may be used by Google to improve products.
+3. **Vercel**: sign in so the repo can be imported (Hobby tier, [ADR 0007](adr/0007-vercel-hosting.md)); `GEMINI_API_KEY` goes into Vercel env vars.
+4. **Supabase**: create a free-tier project (needed for Step 4).
+5. **Open Decisions** in [README.md](README.md#open-decisions): Auth method (#4), image storage pipeline (#5).
 
 ---
 
 ## 4. Next Engineering Steps
 
-1. **Step 3 — Provider-agnostic AI layer** (`src/ai/`): `WardrobeAIProvider` interface + Gemini adapter (server-only), validate all model output with `GarmentLabelSchema` / `PurchaseAnalysisSchema`; compact closet snapshot serializer (strip URLs/timestamps, ADR 0004). Wire `/add` form (`src/app/add/add-garment-form.tsx`) to label extraction with a tag-review UI.
-2. **Step 4 — Supabase**: `profiles`, `garments`, `purchase_checks` + private Storage + RLS (snake_case columns mirroring `domain-schema.md`). Replace the TODO in `src/app/gaps/gap-audit.tsx` with real profile gender + garments.
-3. Real-device PWA check; optionally add offline/service worker later.
+1. **Vercel deploy** (import GitHub repo, set env vars) → test install/camera on a real phone via the HTTPS URL.
+2. **Prompt check with real photos**: label 3–5 real garments; tune `src/ai/prompts.ts` if slot matching/tone is off; revisit model order if latency stays high.
+3. **Step 4 — Supabase**: `profiles`, `garments`, `purchase_checks` + private Storage + RLS (snake_case columns mirroring `domain-schema.md`). Enable Save on `/add`; replace the gender toggles/TODOs in `src/app/add/*` and `src/app/gaps/gap-audit.tsx` with real profile + garments. Needs Open Decisions #4/#5.
+4. **Wire `/check`** (Buy or Pass) to `analyzePurchase` with `toClosetSnapshot` + `toProfileSnapshot`.
+5. Optionally add offline/service worker later.
