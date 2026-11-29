@@ -1,7 +1,7 @@
 # Current Status & Next Steps
 
 - **Last Updated**: 2026-11-29
-- **Current Phase**: **Phase 1 In Progress** — Steps 1–3 done (PWA shell, domain types, AI layer, verified against real Gemini); **next: Vercel deploy, then Step 4 (Supabase)**
+- **Current Phase**: **Phase 1 In Progress** — Steps 1–3 done (PWA shell, domain types, AI layer, verified against real Gemini); deployed to Vercel; **next: real-phone check, then Step 4 (Supabase)**
 
 ---
 
@@ -32,7 +32,8 @@
 - `npm test` ✅ 21 tests. `npm run lint` ✅. `npx tsc --noEmit` ✅. `npm run build` ✅ (clean `.next`; the earlier Turbopack CSS failure did not reproduce with no config change — if it returns, try `@tailwindcss/postcss` + `postcss.config.mjs` per `node_modules/next/dist/docs/01-app/01-getting-started/11-css.md`).
 - `/add` verified end-to-end in a desktop browser with the mock provider **and with real Gemini** (`.env.local` key; synthetic navy tee → "Plain Navy Crewneck T-Shirt", `M-TOP-01`, served by `gemini-3.5-flash` after `3.8-flash` was overloaded, ~30s).
 - Free-tier Gemini is flaky right now (2.5-flash retired for new users; 3.8/3.7-flash 503 or hang; 3.5-flash-lite consistently ~1s). See ADR 0006 consequences.
-- **Not yet verified**: real garment photos (prompt quality), real-phone camera/HEIC + home-screen install, Vercel deploy.
+- **Production**: https://staple-rose.vercel.app (Vercel project `staple`, team "donghoon's projects", Hobby; auto-deploys `main`). `GEMINI_API_KEY` set as a Secret env var. `/add` verified on production with real Gemini (~34s: `3.8-flash` failed, served by `3.5-flash`).
+- **Not yet verified**: real garment photos (prompt quality), real-phone camera/HEIC + home-screen install.
 - Builds need network for `next/font/google` (Geist). Run `npm run dev` via `.claude/launch.json` (`dev`).
 
 ---
@@ -41,7 +42,7 @@
 
 1. ~~`GEMINI_API_KEY`~~ ✅ in `.env.local` (AI Studio project `staple`, key `staple-local`).
 2. **Move the `staple` AI Studio project to the paid tier** before sending real photos/body data: claim the Google AI Pro $10/month Cloud credit (Google Developer Program), link the billing account to project `staple`, set a budget alert. Free-tier prompts may be used by Google to improve products.
-3. **Vercel**: sign in so the repo can be imported (Hobby tier, [ADR 0007](adr/0007-vercel-hosting.md)); `GEMINI_API_KEY` goes into Vercel env vars.
+3. ~~Vercel~~ ✅ deployed ([ADR 0007](adr/0007-vercel-hosting.md)). Env var changes need a **Redeploy** to take effect. Confirm `GEMINI_API_KEY` is enabled for **Preview** as well as Production.
 4. **Supabase**: create a free-tier project (needed for Step 4).
 5. **Open Decisions** in [README.md](README.md#open-decisions): Auth method (#4), image storage pipeline (#5).
 
@@ -49,7 +50,8 @@
 
 ## 4. Next Engineering Steps
 
-1. **Vercel deploy** (import GitHub repo, set env vars) → test install/camera on a real phone via the HTTPS URL.
+1. **Real-phone check** on https://staple-rose.vercel.app: home-screen install, camera capture, HEIC handling, labeling latency.
+   - If latency stays ~30s, reorder `GEMINI_MODEL` (e.g. `gemini-3.5-flash-lite` first) or move to the paid tier.
 2. **Prompt check with real photos**: label 3–5 real garments; tune `src/ai/prompts.ts` if slot matching/tone is off; revisit model order if latency stays high.
 3. **Step 4 — Supabase**: `profiles`, `garments`, `purchase_checks` + private Storage + RLS (snake_case columns mirroring `domain-schema.md`). Enable Save on `/add`; replace the gender toggles/TODOs in `src/app/add/*` and `src/app/gaps/gap-audit.tsx` with real profile + garments. Needs Open Decisions #4/#5.
 4. **Wire `/check`** (Buy or Pass) to `analyzePurchase` with `toClosetSnapshot` + `toProfileSnapshot`.
