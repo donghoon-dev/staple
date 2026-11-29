@@ -24,3 +24,4 @@ Both engineering architecture choices and product/business decisions live here s
 | [0009](0009-versioning-and-roadmap.md) | Milestone SemVer, In-App Release Notes, and the Road to 1.0 | Product & Engineering | Accepted |
 | [0010](0010-garment-image-storage.md) | Garment Photos: Client Downscale + Private Supabase Storage | Engineering & Product | Accepted |
 | [0011](0011-background-labeling-queue.md) | Background Labeling with a Drafts Queue | Engineering & Product | Accepted |
+| [0012](0012-korean-first-i18n.md) | Korean-First UI with an English Switch (Cookie Locale + `[lang]` Root Segment) | Engineering & Product | Accepted |
