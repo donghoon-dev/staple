@@ -8,7 +8,7 @@ import { getProfile } from "@/server/data";
 import { processLabelQueue } from "@/server/label-queue";
 import { GarmentLabelSchema } from "@/domain/schemas";
 import { garmentImagePath, garmentToRow } from "@/server/rows";
-import { GARMENT_BUCKET, getDraft } from "@/server/data";
+import { GARMENT_BUCKET, getDraft, signImageUrls } from "@/server/data";
 import { AI_IMAGE_MAX_BYTES } from "@/lib/downscale-image";
 import { redirect } from "next/navigation";
 import { getActionLocale, getActionT } from "@/i18n/action-locale";
@@ -99,29 +99,75 @@ export async function confirmDraftAction(
   id: string,
   labelJson: string,
   memo: string,
+  price = "",
+  purchasedOn = "",
 ): Promise<{ ok: false; error: string }> {
   const user = await requireUser();
   const draft = await getDraft(IdSchema.parse(id));
   if (!draft) redirect("/closet");
-  let label;
+  let row;
   try {
-    label = GarmentLabelSchema.parse(JSON.parse(labelJson));
+    const label = GarmentLabelSchema.parse(JSON.parse(labelJson));
+    row = garmentToRow(
+      { id: draft.id, userId: user.id, imagePath: draft.imagePath },
+      label,
+      { memo, price, purchasedOn },
+    );
   } catch {
     return { ok: false, error: (await getActionT()).actions.invalidTags };
   }
 
   const supabase = await createClient();
-  const { error } = await supabase
-    .from("garments")
-    .insert(
-      garmentToRow({ id: draft.id, userId: user.id, imagePath: draft.imagePath }, label, memo.slice(0, 1000) || null),
-    );
+  const { error } = await supabase.from("garments").insert(row);
   if (error) {
     console.error("[confirmDraftAction]", error.message);
     return { ok: false, error: (await getActionT()).actions.garmentSaveFailed };
   }
   await supabase.from("garment_drafts").delete().eq("id", draft.id);
   redirect(await nextAfterReview(draft.id));
+}
+
+/** Replace a draft's photo after cropping so the user can save or re-label the cropped garment. */
+export async function replaceDraftPhotoAction(
+  id: string,
+  formData: FormData,
+): Promise<{ ok: true; imageUrl: string | null } | { ok: false; error: string }> {
+  const user = await requireUser();
+  const t = await getActionT();
+  const draftId = IdSchema.safeParse(id);
+  if (!draftId.success) return { ok: false, error: t.garment.photoUpdateFailed };
+
+  const parsed = UploadSchema.safeParse(formData.get("image"));
+  if (!parsed.success) return { ok: false, error: t.actions.photoInvalid };
+
+  const draft = await getDraft(draftId.data);
+  if (!draft) return { ok: false, error: t.garment.photoUpdateFailed };
+
+  const supabase = await createClient();
+  const newPath = garmentImagePath(user.id, crypto.randomUUID());
+  const upload = await supabase.storage
+    .from(GARMENT_BUCKET)
+    .upload(newPath, parsed.data, { contentType: parsed.data.type || "image/jpeg" });
+  if (upload.error) {
+    console.error("[replaceDraftPhotoAction] upload", upload.error.message);
+    return { ok: false, error: t.garment.photoUpdateFailed };
+  }
+
+  const { error } = await supabase
+    .from("garment_drafts")
+    .update({ image_path: newPath, updated_at: new Date().toISOString() })
+    .eq("id", draft.id);
+  if (error) {
+    console.error("[replaceDraftPhotoAction] update", error.message);
+    await supabase.storage.from(GARMENT_BUCKET).remove([newPath]);
+    return { ok: false, error: t.garment.photoUpdateFailed };
+  }
+
+  if (draft.imagePath !== newPath) {
+    await supabase.storage.from(GARMENT_BUCKET).remove([draft.imagePath]);
+  }
+  const urls = await signImageUrls([newPath]);
+  return { ok: true, imageUrl: urls[newPath] ?? null };
 }
 
 export async function discardDraftAction(id: string) {

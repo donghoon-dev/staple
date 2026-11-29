@@ -1,25 +1,30 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { ImageCropperModal } from "@/components/image-cropper";
 import { useT } from "@/i18n/client";
 
 /**
  * Mobile-first photo input.
  * - "Take photo" uses `capture="environment"` to open the rear camera directly.
  * - "Choose from library" omits `capture` so screenshots / saved shop images work.
- * Client-side resize/compression is pending Open Decision #5 (docs/README.md).
+ * - When `enableCrop` is true, lets the user crop the selected photo before submitting.
  */
 export function PhotoCapture({
   onChange,
   hint,
+  enableCrop = false,
 }: {
   onChange?: (file: File | null) => void;
   hint?: string;
+  enableCrop?: boolean;
 }) {
   const t = useT();
   const cameraId = useId();
   const libraryId = useId();
+  const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [cropping, setCropping] = useState(false);
 
   // Revoke the current blob URL when it is replaced or on unmount.
   useEffect(() => {
@@ -29,16 +34,36 @@ export function PhotoCapture({
 
   function handleFiles(files: FileList | null) {
     const next = files?.[0] ?? null;
+    setSourceFile(next);
     setPreviewUrl(next ? URL.createObjectURL(next) : null);
     onChange?.(next);
+  }
+
+  function handleCropped(blob: Blob) {
+    const croppedFile = new File([blob], "cropped.jpg", { type: blob.type || "image/jpeg" });
+    setSourceFile(croppedFile);
+    setPreviewUrl(URL.createObjectURL(croppedFile));
+    setCropping(false);
+    onChange?.(croppedFile);
   }
 
   return (
     <div className="space-y-3">
       <div className="relative flex aspect-[4/3] max-h-[50dvh] w-full items-center justify-center overflow-hidden rounded-2xl border border-dashed border-border bg-surface">
         {previewUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- local blob preview
-          <img src={previewUrl} alt={t.check.previewAlt} className="size-full object-contain" />
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
+            <img src={previewUrl} alt={t.check.previewAlt} className="size-full object-contain" />
+            {enableCrop && (
+              <button
+                type="button"
+                onClick={() => setCropping(true)}
+                className="absolute right-2.5 bottom-2.5 min-h-9 rounded-full bg-black/75 px-3.5 text-xs font-semibold text-white backdrop-blur-sm active:opacity-80"
+              >
+                {t.cropper.title}
+              </button>
+            )}
+          </>
         ) : (
           <p className="px-8 text-center text-sm text-muted">
             {hint ?? t.check.defaultHint}
@@ -59,7 +84,10 @@ export function PhotoCapture({
           accept="image/*"
           capture="environment"
           className="sr-only"
-          onChange={(e) => handleFiles(e.target.files)}
+          onChange={(e) => {
+            handleFiles(e.target.files);
+            e.target.value = "";
+          }}
         />
 
         <label
@@ -73,9 +101,21 @@ export function PhotoCapture({
           type="file"
           accept="image/*"
           className="sr-only"
-          onChange={(e) => handleFiles(e.target.files)}
+          onChange={(e) => {
+            handleFiles(e.target.files);
+            e.target.value = "";
+          }}
         />
       </div>
+
+      {cropping && previewUrl && (
+        <ImageCropperModal
+          src={previewUrl}
+          sourceBlob={sourceFile ?? undefined}
+          onCancel={() => setCropping(false)}
+          onConfirm={handleCropped}
+        />
+      )}
     </div>
   );
 }

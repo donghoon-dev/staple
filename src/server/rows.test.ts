@@ -59,7 +59,7 @@ describe("garment rows", () => {
         colors: { primary: " navy ", secondary: [" white ", "", "  "], tone: "dark_neutral" },
         material: "  cotton  ",
       },
-      "  Soft fabric  ",
+      { memo: "  Soft fabric  ", price: " 89,000원 ", purchasedOn: "2025-10-12" },
     );
     expect(patch).not.toHaveProperty("id");
     expect(patch).not.toHaveProperty("user_id");
@@ -68,6 +68,12 @@ describe("garment rows", () => {
     expect(patch.colors).toEqual({ primary: "navy", secondary: ["white"], tone: "dark_neutral" });
     expect(patch.material).toBe("cotton");
     expect(patch.memo).toBe("Soft fabric");
+    expect(patch.price).toBe("89,000원");
+    expect(patch.purchased_on).toBe("2025-10-12");
+  });
+
+  it("rejects malformed purchase dates", () => {
+    expect(() => garmentUpdateToRow(label, { purchasedOn: "2025/10/12" })).toThrow();
   });
 });
 

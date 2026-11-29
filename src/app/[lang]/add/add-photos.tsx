@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { notifyDraftsChanged } from "@/components/draft-watcher";
+import { ImageCropperModal } from "@/components/image-cropper";
 import { showToast } from "@/components/toast";
 import { downscaleForAI } from "@/lib/downscale-image";
 import { useT } from "@/i18n/client";
@@ -25,7 +26,9 @@ export function AddPhotos() {
   const t = useT();
   const cameraId = useId();
   const libraryId = useId();
+  const cropInputId = useId();
   const [items, setItems] = useState<Item[]>([]);
+  const [cropDraft, setCropDraft] = useState<{ file: File; url: string } | null>(null);
   const nextKey = useRef(0);
   const busy = useRef(false);
   const toastedOnce = useRef(false);
@@ -36,16 +39,31 @@ export function AddPhotos() {
     itemsRef.current = items;
   }, [items, t]);
   useEffect(() => () => itemsRef.current.forEach((i) => URL.revokeObjectURL(i.previewUrl)), []);
+  useEffect(() => {
+    if (!cropDraft) return;
+    return () => URL.revokeObjectURL(cropDraft.url);
+  }, [cropDraft]);
 
-  function add(files: FileList | null) {
-    if (!files?.length) return;
-    const added = Array.from(files).map((file) => ({
+  function addFiles(files: File[]) {
+    if (!files.length) return;
+    const added = files.map((file) => ({
       key: nextKey.current++,
       file,
       previewUrl: URL.createObjectURL(file),
       status: "waiting" as const,
     }));
     setItems((prev) => [...prev, ...added]);
+  }
+
+  function add(files: FileList | null) {
+    if (!files?.length) return;
+    addFiles(Array.from(files));
+  }
+
+  function openCropPicker(files: FileList | null) {
+    const file = files?.[0];
+    if (!file) return;
+    setCropDraft({ file, url: URL.createObjectURL(file) });
   }
 
   // Upload one waiting item at a time.
@@ -93,42 +111,74 @@ export function AddPhotos() {
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="space-y-2.5">
+        <div className="grid grid-cols-2 gap-3">
+          <label
+            htmlFor={cameraId}
+            className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold text-accent-foreground active:opacity-90"
+          >
+            {t.common.takePhoto}
+          </label>
+          <input
+            id={cameraId}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="sr-only"
+            onChange={(e) => {
+              add(e.target.files);
+              e.target.value = "";
+            }}
+          />
+          <label
+            htmlFor={libraryId}
+            className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold active:opacity-90"
+          >
+            {t.common.fromLibrary}
+          </label>
+          <input
+            id={libraryId}
+            type="file"
+            accept="image/*"
+            multiple
+            className="sr-only"
+            onChange={(e) => {
+              add(e.target.files);
+              e.target.value = "";
+            }}
+          />
+        </div>
+
         <label
-          htmlFor={cameraId}
-          className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold text-accent-foreground active:opacity-90"
+          htmlFor={cropInputId}
+          className="flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl border border-border bg-surface px-4 text-sm font-medium text-muted active:opacity-80"
         >
-          {t.common.takePhoto}
+          {t.add.cropAndAdd}
         </label>
         <input
-          id={cameraId}
+          id={cropInputId}
           type="file"
           accept="image/*"
-          capture="environment"
           className="sr-only"
           onChange={(e) => {
-            add(e.target.files);
-            e.target.value = "";
-          }}
-        />
-        <label
-          htmlFor={libraryId}
-          className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold active:opacity-90"
-        >
-          {t.common.fromLibrary}
-        </label>
-        <input
-          id={libraryId}
-          type="file"
-          accept="image/*"
-          multiple
-          className="sr-only"
-          onChange={(e) => {
-            add(e.target.files);
+            openCropPicker(e.target.files);
             e.target.value = "";
           }}
         />
       </div>
+
+      {cropDraft && (
+        <ImageCropperModal
+          src={cropDraft.url}
+          sourceBlob={cropDraft.file}
+          onCancel={() => setCropDraft(null)}
+          onConfirm={(blob) => {
+            const cropped = new File([blob], "garment.jpg", { type: blob.type || "image/jpeg" });
+            setCropDraft(null);
+            addFiles([cropped]);
+          }}
+        />
+      )}
 
       {items.length === 0 ? (
         <div className="flex aspect-[4/3] max-h-[40dvh] w-full items-center justify-center rounded-2xl border border-dashed border-border bg-surface px-8 text-center text-sm text-muted">

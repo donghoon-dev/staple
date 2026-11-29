@@ -58,7 +58,10 @@ export function ClosetGrid({ items }: { items: ClosetGridItem[] }) {
                 )}
               </div>
               <p className="mt-1.5 line-clamp-2 text-sm font-medium leading-snug">{g.title}</p>
-              {g.slot && <p className="font-mono text-[10px] text-muted">{g.slot}</p>}
+              <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted">
+                <span>{t.enums.category[g.categoryMajor]}</span>
+                {g.slot && <span className="font-mono text-[10px] opacity-80">· {g.slot}</span>}
+              </p>
             </Link>
           </li>
         ))}

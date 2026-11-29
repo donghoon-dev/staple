@@ -45,6 +45,8 @@ export interface GarmentRow {
   fit: string;
   role: string;
   memo: string | null;
+  price?: string | null;
+  purchased_on?: string | null;
   archived_at: string | null;
   created_at: string;
 }
@@ -93,14 +95,31 @@ export function garmentFromRow(row: GarmentRow): Garment {
     fit: row.fit,
     role: row.role,
     memo: row.memo,
+    price: row.price ?? null,
+    purchasedOn: row.purchased_on ?? null,
     archivedAt: row.archived_at,
     createdAt: row.created_at,
   });
 }
 
-export function garmentUpdateToRow(label: GarmentLabel, memo: string | null) {
+export interface GarmentMetaInput {
+  memo?: string | null;
+  price?: string | null;
+  purchasedOn?: string | null;
+}
+
+const IsoDateSchema = z.iso.date();
+
+function normalizePurchasedOn(value: string | null | undefined): string | null {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  return IsoDateSchema.parse(trimmed);
+}
+
+export function garmentUpdateToRow(label: GarmentLabel, meta: string | null | GarmentMetaInput) {
   const l = GarmentLabelSchema.parse(label);
   const secondary = l.colors.secondary.map((c) => c.trim()).filter(Boolean);
+  const fields: GarmentMetaInput = typeof meta === "string" || meta === null ? { memo: meta } : meta;
   return {
     title: l.title.trim(),
     category_major: l.categoryMajor,
@@ -116,20 +135,22 @@ export function garmentUpdateToRow(label: GarmentLabel, memo: string | null) {
     seasons: l.seasons,
     fit: l.fit,
     role: l.role,
-    memo: memo?.trim().slice(0, 1000) || null,
+    memo: fields.memo?.trim().slice(0, 1000) || null,
+    price: fields.price?.trim().slice(0, 40) || null,
+    purchased_on: normalizePurchasedOn(fields.purchasedOn),
   };
 }
 
 export function garmentToRow(
   ids: { id: string; userId: string; imagePath: string },
   label: GarmentLabel,
-  memo: string | null,
+  meta: string | null | GarmentMetaInput,
 ) {
   return {
     id: ids.id,
     user_id: ids.userId,
     image_path: ids.imagePath,
-    ...garmentUpdateToRow(label, memo),
+    ...garmentUpdateToRow(label, meta),
   };
 }
 

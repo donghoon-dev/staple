@@ -38,6 +38,8 @@ function garment(over: Partial<Garment> = {}): Garment {
     userId: ID_B,
     imagePath: "users/x/garments/a.jpg",
     memo: null,
+    price: null,
+    purchasedOn: null,
     archivedAt: null,
     createdAt: "2026-11-29T00:00:00+09:00",
     ...over,
@@ -47,7 +49,7 @@ function garment(over: Partial<Garment> = {}): Garment {
 describe("toClosetSnapshot", () => {
   it("strips paths/timestamps/user ids and drops archived items", () => {
     const snap = toClosetSnapshot([
-      garment({ memo: "x".repeat(300) }),
+      garment({ memo: "x".repeat(300), price: "19만원" }),
       garment({ id: ID_B, archivedAt: "2026-11-01T00:00:00Z" }),
     ]);
     expect(snap).toHaveLength(1);
@@ -56,7 +58,12 @@ describe("toClosetSnapshot", () => {
     expect(json).not.toContain("users/x");
     expect(json).not.toContain("2026-11-29");
     expect(json).not.toContain(ID_B);
-    expect(snap[0]).toMatchObject({ cat: "outerwear/overcoat", slot: "M-OUT-03", color: "navy · dark_neutral" });
+    expect(snap[0]).toMatchObject({
+      cat: "outerwear/overcoat",
+      slot: "M-OUT-03",
+      color: "navy · dark_neutral",
+      price: "19만원",
+    });
     expect(snap[0].memo!.length).toBeLessThanOrEqual(140);
   });
 });

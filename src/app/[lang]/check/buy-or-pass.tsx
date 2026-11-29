@@ -111,6 +111,7 @@ export function BuyOrPass({
         <PhotoCapture
           key={captureKey}
           hint={C.hint}
+          enableCrop
           onChange={(next) => {
             setFile(next);
             if (next) setError(null);

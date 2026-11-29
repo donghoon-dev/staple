@@ -1,13 +1,15 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { GarmentMetaFields } from "@/components/garment-meta-fields";
+import { ImageCropperModal } from "@/components/image-cropper";
 import { LabelReview } from "@/components/label-review";
 import { showToast } from "@/components/toast";
 import { getSlot } from "@/data/essentials-matrix";
 import { colorName, slotText } from "@/data/essentials-matrix.ko";
 import { GarmentLabelSchema, type Garment, type GarmentLabel, type Gender } from "@/domain/schemas";
 import { useLocale, useT } from "@/i18n/client";
-import { updateGarmentAction } from "../actions";
+import { replaceGarmentPhotoAction, updateGarmentAction } from "../actions";
 import { DeleteGarment } from "./delete-garment";
 
 function toEditableLabel(g: Garment): GarmentLabel {
@@ -31,7 +33,7 @@ function toEditableLabel(g: Garment): GarmentLabel {
 
 export function GarmentDetailClient({
   initialGarment,
-  imageUrl,
+  imageUrl: initialImageUrl,
   gender,
 }: {
   initialGarment: Garment;
@@ -43,8 +45,12 @@ export function GarmentDetailClient({
   const e = t.enums;
 
   const [garment, setGarment] = useState<Garment>(initialGarment);
+  const [imageUrl, setImageUrl] = useState<string | null>(initialImageUrl);
   const [editing, setEditing] = useState(false);
+  const [cropping, setCropping] = useState(false);
   const [draftLabel, setDraftLabel] = useState<GarmentLabel>(() => toEditableLabel(initialGarment));
+  const [draftPrice, setDraftPrice] = useState<string>(initialGarment.price ?? "");
+  const [draftPurchasedOn, setDraftPurchasedOn] = useState<string>(initialGarment.purchasedOn ?? "");
   const [draftMemo, setDraftMemo] = useState<string>(initialGarment.memo ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saving, startTransition] = useTransition();
@@ -54,6 +60,8 @@ export function GarmentDetailClient({
 
   function startEdit() {
     setDraftLabel(toEditableLabel(garment));
+    setDraftPrice(garment.price ?? "");
+    setDraftPurchasedOn(garment.purchasedOn ?? "");
     setDraftMemo(garment.memo ?? "");
     setError(null);
     setEditing(true);
@@ -69,7 +77,11 @@ export function GarmentDetailClient({
     if (!valid) return;
     setError(null);
     startTransition(async () => {
-      const res = await updateGarmentAction(garment.id, JSON.stringify(draftLabel), draftMemo);
+      const res = await updateGarmentAction(garment.id, JSON.stringify(draftLabel), {
+        memo: draftMemo,
+        price: draftPrice,
+        purchasedOn: draftPurchasedOn,
+      });
       if (!res.ok) {
         setError(res.error);
         return;
@@ -79,6 +91,17 @@ export function GarmentDetailClient({
       showToast({ message: t.garment.saved });
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
+  }
+
+  async function handleCropConfirm(blob: Blob) {
+    const fd = new FormData();
+    fd.set("image", blob, "garment.jpg");
+    const res = await replaceGarmentPhotoAction(garment.id, fd);
+    if (!res.ok) throw new Error(res.error);
+    setImageUrl(res.imageUrl);
+    setGarment((prev) => ({ ...prev, imagePath: res.imagePath }));
+    setCropping(false);
+    showToast({ message: t.garment.photoUpdated });
   }
 
   const rows: [string, string][] = [
@@ -99,17 +122,28 @@ export function GarmentDetailClient({
     [t.garment.fit, e.fit[garment.fit]],
     [t.garment.role, e.role[garment.role]],
   ];
+  if (garment.price) rows.push([t.garment.price, garment.price]);
+  if (garment.purchasedOn) rows.push([t.garment.purchasedOn, garment.purchasedOn]);
 
   return (
     <article className="space-y-5">
-      <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+      <div className="relative overflow-hidden rounded-2xl border border-border bg-surface">
         {imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from private storage
-          <img
-            src={imageUrl}
-            alt={garment.title}
-            className={`${editing ? "max-h-[40dvh]" : "max-h-[60dvh]"} w-full object-contain`}
-          />
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from private storage */}
+            <img
+              src={imageUrl}
+              alt={garment.title}
+              className={`${editing ? "max-h-[40dvh]" : "max-h-[60dvh]"} w-full object-contain`}
+            />
+            <button
+              type="button"
+              onClick={() => setCropping(true)}
+              className="absolute right-2.5 bottom-2.5 min-h-9 rounded-full bg-black/75 px-3.5 text-xs font-semibold text-white backdrop-blur-sm active:opacity-80"
+            >
+              {t.garment.cropPhoto}
+            </button>
+          </>
         ) : (
           <div className="flex aspect-[4/3] items-center justify-center text-sm text-muted">
             {t.common.photoUnavailable}
@@ -127,17 +161,14 @@ export function GarmentDetailClient({
             onChange={setDraftLabel}
           />
 
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-medium">{t.garment.memo}</span>
-            <textarea
-              rows={3}
-              value={draftMemo}
-              onChange={(ev) => setDraftMemo(ev.target.value)}
-              maxLength={1000}
-              placeholder={t.garment.memoPlaceholder}
-              className="w-full resize-none rounded-xl border border-border bg-surface px-3.5 py-3 text-base placeholder:text-muted focus:border-foreground focus:outline-none"
-            />
-          </label>
+          <GarmentMetaFields
+            price={draftPrice}
+            purchasedOn={draftPurchasedOn}
+            memo={draftMemo}
+            onPriceChange={setDraftPrice}
+            onPurchasedOnChange={setDraftPurchasedOn}
+            onMemoChange={setDraftMemo}
+          />
 
           {error && (
             <p role="alert" className="rounded-xl bg-red-600/10 px-3.5 py-3 text-sm text-red-800 dark:text-red-300">
@@ -189,6 +220,10 @@ export function GarmentDetailClient({
 
           <DeleteGarment id={garment.id} />
         </>
+      )}
+
+      {cropping && imageUrl && (
+        <ImageCropperModal src={imageUrl} onCancel={() => setCropping(false)} onConfirm={handleCropConfirm} />
       )}
     </article>
   );

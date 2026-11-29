@@ -18,6 +18,7 @@ export interface ClosetSnapshotItem {
   seasons: Garment["seasons"];
   fit: Garment["fit"];
   role: Garment["role"];
+  price?: string;
   memo?: string;
 }
 
@@ -49,6 +50,8 @@ export function toClosetSnapshot(garments: readonly Garment[]): ClosetSnapshot {
         fit: g.fit,
         role: g.role,
       };
+      const price = g.price?.trim();
+      if (price) item.price = price;
       const memo = g.memo?.trim();
       if (memo) item.memo = memo.length > MEMO_MAX ? `${memo.slice(0, MEMO_MAX - 1)}…` : memo;
       return item;

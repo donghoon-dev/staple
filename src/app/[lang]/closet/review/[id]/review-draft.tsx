@@ -1,13 +1,21 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { LabelReview } from "@/components/label-review";
 import { notifyDraftsChanged } from "@/components/draft-watcher";
-import { GarmentLabelSchema, type Gender, type GarmentLabel } from "@/domain/schemas";
-import type { DraftStatus } from "@/server/rows";
-import { useT } from "@/i18n/client";
+import { GarmentMetaFields } from "@/components/garment-meta-fields";
+import { ImageCropperModal } from "@/components/image-cropper";
+import { LabelReview } from "@/components/label-review";
+import { showToast } from "@/components/toast";
+import { GarmentLabelSchema, type GarmentLabel, type Gender } from "@/domain/schemas";
 import type { Dict } from "@/i18n";
-import { confirmDraftAction, discardDraftAction, relabelDraftAction } from "@/server/draft-actions";
+import { useT } from "@/i18n/client";
+import {
+  confirmDraftAction,
+  discardDraftAction,
+  relabelDraftAction,
+  replaceDraftPhotoAction,
+} from "@/server/draft-actions";
+import type { DraftStatus } from "@/server/rows";
 
 export function ReviewDraft(props: {
   id: string;
@@ -20,7 +28,11 @@ export function ReviewDraft(props: {
   imageUrl: string | null;
 }) {
   const t = useT();
+  const [imageUrl, setImageUrl] = useState(props.imageUrl);
+  const [cropping, setCropping] = useState(false);
   const [label, setLabel] = useState(props.label);
+  const [price, setPrice] = useState("");
+  const [purchasedOn, setPurchasedOn] = useState("");
   const [memo, setMemo] = useState(props.memo);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -34,14 +46,37 @@ export function ReviewDraft(props: {
       if (res && !res.ok) setError(res.error);
     });
 
+  async function handleCropConfirm(blob: Blob) {
+    const fd = new FormData();
+    fd.set("image", blob, "garment.jpg");
+    const res = await replaceDraftPhotoAction(props.id, fd);
+    if (!res.ok) throw new Error(res.error);
+    setImageUrl(res.imageUrl);
+    setCropping(false);
+    showToast({ message: t.review.photoCropped });
+  }
+
   return (
     <div className="space-y-5">
-      <div className="overflow-hidden rounded-2xl border border-border bg-surface">
-        {props.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from private storage
-          <img src={props.imageUrl} alt={t.review.photoAlt} className="max-h-[45dvh] w-full object-contain" />
+      <div className="relative overflow-hidden rounded-2xl border border-border bg-surface">
+        {imageUrl ? (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from private storage */}
+            <img src={imageUrl} alt={t.review.photoAlt} className="max-h-[45dvh] w-full object-contain" />
+            {!busy && (
+              <button
+                type="button"
+                onClick={() => setCropping(true)}
+                className="absolute right-2.5 bottom-2.5 min-h-9 rounded-full bg-black/75 px-3.5 text-xs font-semibold text-white backdrop-blur-sm active:opacity-80"
+              >
+                {t.review.cropPhoto}
+              </button>
+            )}
+          </>
         ) : (
-          <div className="flex aspect-[4/3] items-center justify-center text-sm text-muted">{t.common.photoUnavailable}</div>
+          <div className="flex aspect-[4/3] items-center justify-center text-sm text-muted">
+            {t.common.photoUnavailable}
+          </div>
         )}
       </div>
 
@@ -60,18 +95,15 @@ export function ReviewDraft(props: {
         <LabelReview label={label} gender={props.gender} provider={props.provider ?? "ai"} onChange={setLabel} />
       )}
 
-      <label className="block">
-        <span className="mb-1.5 block text-sm font-medium">{t.review.note}</span>
-        <textarea
-          rows={2}
-          value={memo}
-          onChange={(e) => setMemo(e.target.value)}
-          maxLength={1000}
-          placeholder={t.review.notePlaceholder}
-          className="w-full resize-none rounded-xl border border-border bg-surface px-3.5 py-3 text-base placeholder:text-muted focus:border-foreground focus:outline-none"
-        />
-        <span className="mt-1 block text-xs text-muted">{t.review.noteHelp}</span>
-      </label>
+      <GarmentMetaFields
+        price={price}
+        purchasedOn={purchasedOn}
+        memo={memo}
+        memoHelp={t.review.noteHelp}
+        onPriceChange={setPrice}
+        onPurchasedOnChange={setPurchasedOn}
+        onMemoChange={setMemo}
+      />
 
       {error && (
         <p role="alert" className="rounded-xl bg-red-600/10 px-3.5 py-3 text-sm text-red-800 dark:text-red-300">
@@ -83,7 +115,7 @@ export function ReviewDraft(props: {
         <button
           type="button"
           disabled={!valid || pending}
-          onClick={() => run(() => confirmDraftAction(props.id, JSON.stringify(label), memo))}
+          onClick={() => run(() => confirmDraftAction(props.id, JSON.stringify(label), memo, price, purchasedOn))}
           className="min-h-12 w-full rounded-xl bg-foreground text-sm font-semibold text-background disabled:opacity-40"
         >
           {pending ? t.common.saving : valid ? t.review.save : t.review.fixToSave}
@@ -112,6 +144,10 @@ export function ReviewDraft(props: {
           {t.review.discard}
         </button>
       </div>
+
+      {cropping && imageUrl && (
+        <ImageCropperModal src={imageUrl} onCancel={() => setCropping(false)} onConfirm={handleCropConfirm} />
+      )}
     </div>
   );
 }

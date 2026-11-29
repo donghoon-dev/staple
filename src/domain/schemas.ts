@@ -86,6 +86,8 @@ export const GarmentSchema = GarmentLabelSchema.omit({ confidence: true }).exten
   userId: z.uuid(),
   imagePath: z.string().min(1),
   memo: z.string().max(1000).nullable(),
+  price: z.string().max(40).nullable().default(null),
+  purchasedOn: z.iso.date().nullable().default(null),
   archivedAt: z.iso.datetime({ offset: true }).nullable(),
   createdAt: z.iso.datetime({ offset: true }),
 });

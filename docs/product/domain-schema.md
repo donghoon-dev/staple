@@ -21,7 +21,7 @@ Source of truth: [`src/domain/schemas.ts`](../../src/domain/schemas.ts) (Zod 4).
 
 - **Profile**: `userId`, `gender`, `heightCm` (100–230), `weightKg` (30–250), `bodyTraits { shoulders?, lowerBody?, neck?, temperature?, notes? }`, `lifestyle`, `avoidNotes`, timestamps.
 - **GarmentLabel** (AI labeling output): `title`, `categoryMajor`, `categoryMinor`, `essentialSlotId` (known slot ID or `null`), `colors { primary, secondary[], tone }`, `material`, `weightLevel`, `seasons[]`, `fit`, `role`, optional `confidence` (0–1).
-- **Garment**: GarmentLabel (minus `confidence`) + `id`, `userId`, `imagePath`, `memo`, `archivedAt`, `createdAt`.
+- **Garment**: GarmentLabel (minus `confidence`) + `id`, `userId`, `imagePath`, `memo`, `price` (optional, ≤40 chars), `purchasedOn` (optional ISO `YYYY-MM-DD`), `archivedAt`, `createdAt`.
 - **PurchaseAnalysis** (AI Buy-or-Pass output): `verdict`, `verdictReason`, `candidate` (GarmentLabel), `duplicateWarning`, `overlaps[{ garmentId, reason }]`, `outfitPairings[{ garmentIds[], description }]` (≤3), `bodyFabricAssessment`.
 - **PurchaseCheck**: `id`, `userId`, `imagePath`, `candidateSummary`, `verdict`, `overlappingGarmentIds[]`, `analysis`, `finalAction`, `createdAt`.
 
