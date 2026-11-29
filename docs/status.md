@@ -1,8 +1,8 @@
 # Current Status & Next Steps
 
 - **Last Updated**: 2026-11-30
-- **Current Version**: **v0.5.0** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); next release 0.6.0 = Body-profile fit/fabric guidance on Gap & Guide)
-- **Current Phase**: **Phase 1 In Progress** — Steps 1–4, background labeling (0.3.0), Korean UI (0.4.0), and Buy or Pass (0.5.0) done; **next: real-phone check & 0.6.0 body-profile guidance**
+- **Current Version**: **v0.5.1** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); next release 0.6.0 = Personalized recommendations, 0.7.0 = Personal essentials matrix per [ADR 0014](adr/0014-recommendations-and-personal-matrix.md))
+- **Current Phase**: **Phase 1 In Progress** — Steps 1–4, background labeling (0.3.0), Korean UI (0.4.0), Buy or Pass (0.5.0), and saved-garment editing (0.5.1) done; **next: real-phone check & 0.6.0 recommendations**
 
 ---
 
@@ -35,6 +35,10 @@
   - `src/app/drafts/actions.ts`: upload, status (polling + recovery kick), confirm (draft id → garment id, then next ready draft), discard, re-label with note.
   - `/add` (`add-photos.tsx`): multi-select / repeated camera shots, sequential downscale + upload. Old single-photo form and `labelGarmentAction` removed; `LabelReview` moved to `src/components/`.
   - Closet "Needs review" row (`drafts-row.tsx`), `/closet/review/[id]` (form keyed by draft id). Global `ToastHost` + `DraftWatcher` (polls every 3s only while drafts are queued/labeling, refreshes Closet, toasts ready count).
+- [x] **v0.5.1 — Edit saved garments (`/closet/[id]`)**
+  - Added in-place editing on `/closet/[id]` (`GarmentDetailClient` reusing `LabelReview` + note textarea) and `updateGarmentAction` (`src/app/[lang]/closet/actions.ts`, `garmentUpdateToRow` in `src/server/rows.ts`), revalidating Closet, detail, Gap & Guide, and Buy or Pass.
+  - Added optional comma-separated secondary colors field to `LabelReview`.
+  - Recorded roadmap & architecture for `0.6.0` Recommendations, `0.7.0` Personal Essentials Matrix overlay, and post-1.0 preset sharing/import ([ADR 0014](adr/0014-recommendations-and-personal-matrix.md), [ADR 0009](adr/0009-versioning-and-roadmap.md)).
 - [x] **v0.5.0 — Buy or Pass (`/check`)**
   - `AnalyzePurchaseInput.locale`: `analyzePurchasePrompt` (`src/ai/prompts.ts`), `GeminiProvider`, and `MockProvider` now output natural Korean verdict reasons, overlap notes, outfit descriptions, body/fabric assessments, and candidate text when `locale === "ko"` (enums, colors, and garment UUIDs stay unchanged).
   - Persistence (`purchase_checks` table from initial migration): `PurchaseCheckRow` / `checkImagePath` (`<user_id>/checks/<id>.jpg`) / `purchaseCheckFromRow` / `purchaseCheckToRow` in `src/server/rows.ts`; `listPurchaseChecks` / `getPurchaseCheck` in `src/server/data.ts`.
@@ -59,7 +63,7 @@
 
 ## 2. Verification State (Resume Here)
 
-- `npm test` ✅ 40 tests (v0.5.0). `npm run lint` ✅. `npm run typecheck` ✅. `npm run build` ✅ (clean `.next`, `/ko/check` & `/en/check` Partial Prerendered; the earlier Turbopack CSS failure only occurred from a dirty `.next` cache).
+- `npm test` ✅ 41 tests (v0.5.1). `npm run lint` ✅. `npm run typecheck` ✅. `npm run build` ✅ (clean `.next`, `/ko/check`, `/en/check`, `/ko/closet/[id]` Partial Prerendered; the earlier Turbopack CSS failure only occurred from a dirty `.next` cache).
 - **v0.5.0 locally**: unit tests (AI prompt locale, `MockProvider` overlap/pairing/Korean output, `purchase_checks` row round-trip, changelog sync), lint, typecheck, and production build all pass; signed-in end-to-end check on `/check` (real Gemini + Supabase Storage + `purchase_checks` table) pending live browser/phone test.
 - `/add` verified end-to-end in a desktop browser with the mock provider **and with real Gemini** (`.env.local` key; synthetic navy tee → "Plain Navy Crewneck T-Shirt", `M-TOP-01`, served by `gemini-3.5-flash` after `3.8-flash` was overloaded, ~30s).
 - Free-tier Gemini is flaky right now (2.5-flash retired for new users; 3.8/3.7-flash 503 or hang; 3.5-flash-lite consistently ~1s). See ADR 0006 consequences.
@@ -89,8 +93,9 @@
    - If latency stays ~30s, reorder `GEMINI_MODEL` (e.g. `gemini-3.5-flash-lite` first) or move to the paid tier.
 2. **Prompt check with real photos**: label 3–5 real garments; tune `src/ai/prompts.ts` if slot matching/tone is off; revisit model order if latency stays high.
 3. **Verify 0.2.0 on production + phone**: Google sign-in from the home-screen PWA on iOS (must return into the PWA, ADR 0008), profile save, add → save → closet grid → delete.
-4. **v0.6.0 — Body-profile fit & fabric guidance** on `/gaps` (and optional open-ended advisor) using `buildGapReport` + saved profile traits/avoid notes.
-5. Optionally add offline/service worker later.
+4. **v0.6.0 — Personalized recommendations on `/gaps`** ([ADR 0014](adr/0014-recommendations-and-personal-matrix.md)): deterministic ranking (season, tier, category balance, lifestyle) + AI body-tailored fabric/fit/color specs and closet pairings (cached), linked into `/check`.
+5. **v0.7.0 — Personal Essentials Matrix overlay** ([ADR 0014](adr/0014-recommendations-and-personal-matrix.md)): hide/promote standard slots, custom `U-<id>` slots (DB check regex migration + dynamic AI slot schema), direct toggles + structured AI diff proposals.
+6. Optionally add offline/service worker later.
 6. **Photo storage capacity check & optional WebP downscale** ([ADR 0010](adr/0010-garment-image-storage.md), [ADR 0013](adr/0013-keep-supabase-primary-defer-drive-backup.md); not urgent). Photos are already downscaled before upload (`src/lib/downscale-image.ts`, longest edge ≤1280px, JPEG ≤900 KB); only that JPEG is stored in the private `garments` bucket, never the original. To do when convenient:
    - Measure real stored sizes (Supabase dashboard → Storage → `garments`, or list object sizes) and estimate how many garments fit in the free 1 GB.
    - Switch client downscale to ~1024px WebP (~50–90 KB/photo) if tighter headroom is wanted; verify Gemini tag quality is unchanged.

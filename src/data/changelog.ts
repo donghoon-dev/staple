@@ -16,6 +16,22 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.5.1",
+    date: "2026-11-30",
+    title: "Edit saved garments",
+    items: [
+      "Edit any saved garment from its detail page in Closet: update name, category, staple slot, primary & secondary colors, tone, material, weight, seasons, fit, role, and note.",
+      "Added an optional secondary colors field to tag editing so multi-color pieces are easier to refine.",
+    ],
+    ko: {
+      title: "저장된 옷 수정",
+      items: [
+        "옷장에서 저장된 옷을 열어 이름, 카테고리, 기본템 슬롯, 주·보조 색상, 톤, 소재, 두께, 계절, 핏, 역할, 메모를 언제든 수정할 수 있어요.",
+        "태그 편집 화면에 보조 색상 입력란을 추가해 배색이나 멀티 컬러 옷도 쉽게 다듬을 수 있어요.",
+      ],
+    },
+  },
+  {
     version: "0.5.0",
     date: "2026-11-30",
     title: "Buy or Pass",

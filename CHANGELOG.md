@@ -2,6 +2,13 @@
 
 User-facing release notes. The in-app copy lives in `src/data/changelog.ts` and must match this file and `package.json` (`npm test` checks it). Versioning rules: [ADR 0009](docs/adr/0009-versioning-and-roadmap.md).
 
+## v0.5.1 (2026-11-30)
+
+Edit saved garments.
+
+- Edit any saved garment from its detail page in Closet: update name, category, staple slot, primary & secondary colors, tone, material, weight, seasons, fit, role, and note.
+- Added an optional secondary colors field to tag editing so multi-color pieces are easier to refine.
+
 ## v0.5.0 (2026-11-30)
 
 Buy or Pass.
