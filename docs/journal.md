@@ -17,3 +17,7 @@
 - **v0.2.0 (Step 4)**: chose client downscale + private Storage for photos (ADR 0010). Applied the initial schema via the Supabase SQL editor; found default privileges granted ALL (incl. TRUNCATE) to `anon`/`authenticated`, revoked and re-granted CRUD only. Added Google sign-in, auth proxy, profile editing, saving garments and the real closet grid; Gap & Guide uses stored garments.
 - **v0.3.0**: measured Gemini on the free tier (3.8/3.5-flash 503 or 40s timeouts, 3.5-flash-lite ~1s) and put lite first. Owner asked for non-blocking labeling: added a `garment_drafts` queue labeled in `after()` (ADR 0011), multi-photo Add, Needs review row, review page and ready toasts. Roadmap shifted: Buy or Pass → 0.4.0, body guidance → 0.5.0.
 - **v0.4.0**: owner wanted Korean without losing English. Chose cookie locale + proxy rewrite into an internal `[lang]` root segment (ADR 0012) so URLs stay the same and pages stay prerenderable per language. Translated every screen, the matrix (overlay), privacy policy and release notes; new AI labels follow the UI language. Roadmap shifted: Buy or Pass → 0.5.0, body guidance → 0.6.0.
+
+## 2026-11-30
+
+- Owner asked about Gemini cost and photo storage. Estimated ~3 KRW per tag on the paid tier; noted free-tier limits are unpublished. Confirmed photos already go up as ≤1280px JPEGs (ADR 0010), so the urgent-looking storage issue is a measurement task, not missing code. Logged storage check, token logging and a possible Drive backup in `status.md` §4 for a later session.
