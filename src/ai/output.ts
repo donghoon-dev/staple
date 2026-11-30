@@ -252,7 +252,23 @@ export function parseOutfitSuggestionPlan(
   closetIds: ReadonlySet<string>,
   anchorGarmentId?: string,
 ): OutfitSuggestionPlan {
-  const raw = parseModelJson(text, OutfitSuggestionPlanSchema);
+  // Parse leniently first so over-long strings or >4 outfits from the lean provider schema
+  // are trimmed cleanly before strict domain validation.
+  const LooseSchema = z.object({
+    summary: z.string().trim().min(1),
+    outfits: z.array(
+      z.object({
+        name: z.string().trim().min(1),
+        garmentIds: z.array(z.string()),
+        occasion: OutfitSuggestionSchema.shape.occasion,
+        seasons: z.array(OutfitSuggestionSchema.shape.seasons.element).min(1),
+        reason: z.string().trim().min(1),
+        stylingTip: z.string().trim().min(1),
+        missingHint: z.string().trim().nullable().optional(),
+      }),
+    ),
+  });
+  const raw = parseModelJson(text, LooseSchema);
   const validAnchor = anchorGarmentId && closetIds.has(anchorGarmentId) ? anchorGarmentId : undefined;
   const outfits = [];
   const seenCombos = new Set<string>();
@@ -270,30 +286,47 @@ export function parseOutfitSuggestionPlan(
     seenCombos.add(comboKey);
 
     outfits.push({
-      ...o,
+      name: o.name.slice(0, 80),
       garmentIds: trimmed,
-      missingHint: o.missingHint?.trim() || null,
+      occasion: o.occasion,
+      seasons: [...new Set(o.seasons)].slice(0, 4),
+      reason: o.reason.slice(0, 300),
+      stylingTip: o.stylingTip.slice(0, 200),
+      missingHint: o.missingHint ? o.missingHint.slice(0, 200) : null,
     });
+    if (outfits.length >= 4) break;
   }
 
   if (outfits.length === 0) {
     throw new AIError("invalid_output", "Model returned no valid closet outfit combinations");
   }
 
-  return { summary: raw.summary, outfits };
+  return OutfitSuggestionPlanSchema.parse({
+    summary: raw.summary.slice(0, 400),
+    outfits,
+  });
 }
 
 export function outfitSuggestionPlanJsonSchema(
-  closetIds: readonly string[],
+  _closetIds?: readonly string[],
 ): Record<string, unknown> {
-  const idSchema =
-    closetIds.length > 0 ? z.enum(closetIds as [string, ...string[]]) : z.uuid();
-  const suggestionSchema = OutfitSuggestionSchema.extend({
-    garmentIds: z.array(idSchema).min(2).max(6),
+  void _closetIds;
+  // Keep the constrained-decoding JSON schema lean so Gemini's FSM never hits the state limit:
+  // avoid large random-UUID enums, string length bounds, and nested array length bounds here.
+  // `parseOutfitSuggestionPlan` enforces all domain Zod limits and real-closet UUID filtering.
+  const leanSuggestionSchema = z.object({
+    name: z.string(),
+    garmentIds: z.array(z.string()),
+    occasion: OutfitSuggestionSchema.shape.occasion,
+    seasons: OutfitSuggestionSchema.shape.seasons.element.array(),
+    reason: z.string(),
+    stylingTip: z.string(),
+    missingHint: z.string().nullable(),
   });
   return toProviderJsonSchema(
-    OutfitSuggestionPlanSchema.extend({
-      outfits: z.array(suggestionSchema).min(1).max(4),
+    z.object({
+      summary: z.string(),
+      outfits: z.array(leanSuggestionSchema),
     }),
   );
 }

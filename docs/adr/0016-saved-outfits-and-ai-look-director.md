@@ -29,3 +29,4 @@ Users already upload cropped garment photos with category, color, fabric, fit, a
 
 - Owner must apply `supabase/migrations/20261130040000_outfits.sql` in Supabase SQL Editor before pushing `v0.9.0`.
 - Deleting a garment from the closet never breaks saved outfits: `<OutfitBoard />` simply omits missing garment IDs gracefully.
+- 2026-11-30 (`v0.9.1`): embedding random v4 garment UUIDs as a `z.enum` inside nested array bounds in Gemini's `responseJsonSchema` hit Gemini's FSM state limit (`HTTP 400: too many states for serving`). Switched `outfitSuggestionPlanJsonSchema` to a lean string/array schema and kept strict closet-UUID filtering and length clamping inside `parseOutfitSuggestionPlan`.

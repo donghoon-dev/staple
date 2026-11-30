@@ -16,6 +16,20 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.9.1",
+    date: "2026-11-30",
+    title: "Fix AI look suggestions on real closets",
+    items: [
+      "Simplified the Gemini JSON schema for AI look suggestions so real closets with random garment UUIDs never hit Gemini's constrained-decoding state limit (HTTP 400), while keeping strict server-side closet UUID validation.",
+    ],
+    ko: {
+      title: "AI 룩 제안 오류 수정",
+      items: [
+        "옷장에 옷이 여러 벌 있을 때 AI 룩 제안이 Gemini JSON 스키마 상태 제한(HTTP 400)에 걸려 실패하던 버그를 수정했어요. 실제 보유 옷 ID 검증은 서버 파서에서 그대로 엄격하게 유지돼요.",
+      ],
+    },
+  },
+  {
     version: "0.9.0",
     date: "2026-11-30",
     title: "Saved looks & AI outfit suggestions",

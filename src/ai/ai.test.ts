@@ -426,7 +426,8 @@ describe("MockProvider", () => {
     expect(parsed.outfits[0]?.garmentIds).toEqual([ID_A, ID_B]);
 
     const schemaJson = JSON.stringify(outfitSuggestionPlanJsonSchema([ID_A, ID_B]));
-    expect(schemaJson).toContain(ID_A);
+    expect(schemaJson).toContain('"garmentIds"');
+    expect(schemaJson).not.toContain(ID_A);
     expect(schemaJson).not.toContain("$schema");
   });
 });

@@ -2,6 +2,12 @@
 
 User-facing release notes. The in-app copy lives in `src/data/changelog.ts` and must match this file and `package.json` (`npm test` checks it). Versioning rules: [ADR 0009](docs/adr/0009-versioning-and-roadmap.md).
 
+## v0.9.1 (2026-11-30)
+
+Fix AI look suggestions on real closets.
+
+- Simplified the Gemini JSON schema for AI look suggestions so real closets with random garment UUIDs never hit Gemini's constrained-decoding state limit (HTTP 400), while keeping strict server-side closet UUID validation.
+
 ## v0.9.0 (2026-11-30)
 
 Saved looks & AI outfit suggestions.

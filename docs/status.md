@@ -1,8 +1,8 @@
 # Current Status & Next Steps
 
 - **Last Updated**: 2026-11-30
-- **Current Version**: **v0.9.0** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); deployed)
-- **Current Phase**: **Pre-1.0 Engineering Complete (0.9.0)** — Core loop (0.1–0.7), QA speed & reliability patch (0.7.4), account deletion + offline PWA shell (0.8.0), and saved looks + AI outfit suggestions + editorial Korean copy polish (0.9.0, deployed); **next: real-phone check & paid Gemini tier → `v1.0.0`**
+- **Current Version**: **v0.9.1** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); `v0.9.0` deployed, `v0.9.1` ready locally to push)
+- **Current Phase**: **Pre-1.0 Engineering Complete (0.9.1)** — Core loop (0.1–0.7), QA speed & reliability patch (0.7.4), account deletion + offline PWA shell (0.8.0), saved looks + AI outfit director (0.9.0), and Gemini 400 schema hotfix (0.9.1, ready locally); **next: push 0.9.1 → real-phone check & paid Gemini tier → `v1.0.0`**
 
 ---
 
@@ -35,6 +35,9 @@
   - `src/app/drafts/actions.ts`: upload, status (polling + recovery kick), confirm (draft id → garment id, then next ready draft), discard, re-label with note.
   - `/add` (`add-photos.tsx`): multi-select / repeated camera shots, sequential downscale + upload. Old single-photo form and `labelGarmentAction` removed; `LabelReview` moved to `src/components/`.
   - Closet "Needs review" row (`drafts-row.tsx`), `/closet/review/[id]` (form keyed by draft id). Global `ToastHost` + `DraftWatcher` (polls every 3s only while drafts are queued/labeling, refreshes Closet, toasts ready count).
+- [x] **v0.9.1 — Fix AI look suggestions Gemini 400 schema limit** (no DB migration required)
+  - Diagnosed via Vercel Runtime Logs (`icn1` Seoul region confirmed!): embedding random v4 garment UUIDs inside `z.enum` + nested array/string bounds in `outfitSuggestionPlanJsonSchema` triggered `Gemini 400: too many states for serving`.
+  - Replaced `outfitSuggestionPlanJsonSchema` with a lean state-safe schema (`z.array(z.string())` without large UUID enums or length bounds) while keeping strict real-closet UUID filtering, deduplication, anchor enforcement, and length clamping in `parseOutfitSuggestionPlan`; also fixed `MockProvider.suggestOutfits` category prefix matching (`startsWith`). Verified live against `gemini-3.5-flash-lite` with 30 random UUIDs (1.87s `200 OK`).
 - [x] **v0.9.0 — Saved looks, AI outfit suggestions & editorial copy polish** ([ADR 0016](adr/0016-saved-outfits-and-ai-look-director.md), deployed)
   - Migration `supabase/migrations/20261130040000_outfits.sql` (applied): creates `public.outfits` (`id`, `user_id` with `ON DELETE CASCADE`, `name`, `garment_ids uuid[]`, `seasons`, `occasion`, `memo`, `source`, timestamps) with owner-only RLS and explicit `authenticated` CRUD grants.
   - Pure outfit layout & state helpers (`src/domain/outfits.ts` + `outfits.test.ts`): `arrangeOutfitSlots` (vertical body-order flat-lay with automatic 2-column side slot for outerwear/accessories), `canSuggestOutfits`, `pickNextOutfit` (non-repeating quick pick), and `outfitSuggestionStateKey`.
@@ -106,7 +109,8 @@
 
 ## 2. Verification State (Resume Here)
 
-- **v0.9.0 deployed**: `npm test` ✅ **74 tests across 12 files** (including `outfits.test.ts`, outfit row round-trips in `rows.test.ts`, and `parseOutfitSuggestionPlan`/`MockProvider.suggestOutfits` in `ai.test.ts`). `npm run lint` ✅. `npm run typecheck` ✅. `npm run build` ✅ (2.6s, 36/36 static/PPR routes cleanly prerendered from a clean `.next`). Migration `20261130040000_outfits.sql` applied in Supabase and pushed to `origin/main`.
+- **v0.9.1 locally**: `npm test` ✅ **74 tests across 12 files**. `npm run lint` ✅. `npm run typecheck` ✅. `npm run build` ✅ (2.4s, 36/36 routes). Verified live against `gemini-3.5-flash-lite` with 30 random v4 UUIDs (reproduced `400 too many states` on old schema; `200 OK` in 1.87s on new lean schema). Ready locally to push (no DB migration required).
+- **v0.9.0 deployed**: migration `20261130040000_outfits.sql` applied in Supabase and pushed (`60caeac`) to `origin/main`; Vercel confirmed running in Seoul (`icn1`).
 - **v0.8.0 deployed**: migration `20261130030000_delete_my_account.sql` applied in Supabase and pushed (`283a645`) to `origin/main`.
 - **v0.7.4 deployed**: pushed (`afdb435`) to `origin/main` and auto-deployed on Vercel (Seoul `icn1` region).
 - **Live browser QA on production (`v0.7.3`, 2026-11-30)**: checked `https://staple-rose.vercel.app` at 375×812 and 320×568 (zero horizontal overflow, zero console errors, manifest + 5 icons 200 OK). Identified `x-vercel-id: icn1::iad1`, signed-out `DraftWatcher` POSTs & `BottomNav` prefetches on `/privacy`/`/changelog`, `LanguageSwitch` reload abort race, and Korean mid-word wrapping — all fixed in `v0.7.4`. After pushing `v0.7.4`, verify `x-vercel-id` resolves in `icn1::icn1` on production.

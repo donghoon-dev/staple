@@ -273,7 +273,7 @@ export class MockProvider implements WardrobeAIProvider {
     locale = "en",
   }: SuggestOutfitsInput): Promise<OutfitSuggestionPlan> {
     const ko = locale === "ko";
-    const byCat = (cat: string) => closet.filter((g) => g.cat === cat);
+    const byCat = (cat: string) => closet.filter((g) => g.cat === cat || g.cat.startsWith(`${cat}/`));
     const tops = byCat("tops");
     const bottoms = [...byCat("bottoms"), ...byCat("skirts_dresses")];
     const outerwear = byCat("outerwear");
