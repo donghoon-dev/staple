@@ -4,9 +4,10 @@ User-facing release notes. The in-app copy lives in `src/data/changelog.ts` and 
 
 ## v0.9.1 (2026-11-30)
 
-Fix AI look suggestions on real closets.
+Fix AI look suggestions & photo edit labels.
 
 - Simplified the Gemini JSON schema for AI look suggestions so real closets with random garment UUIDs never hit Gemini's constrained-decoding state limit (HTTP 400), while keeping strict server-side closet UUID validation.
+- Updated photo crop buttons across Closet detail, Review, and Add to reflect both cropping and 90° rotation (Crop & rotate / Edit).
 
 ## v0.9.0 (2026-11-30)
 
