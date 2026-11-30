@@ -1,8 +1,8 @@
 # Current Status & Next Steps
 
 - **Last Updated**: 2026-11-30
-- **Current Version**: **v0.8.0** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); `v0.7.4` deployed, `v0.8.0` ready locally — apply SQL migration before pushing)
-- **Current Phase**: **Pre-1.0 Engineering Complete (0.8.0)** — Core loop (0.1–0.7), QA speed & reliability patch (0.7.4, deployed), and in-app account deletion + offline PWA shell + Gemini usage logging (0.8.0, ready locally); **next: apply `20261130030000_delete_my_account.sql` → push 0.8.0 → real-phone check & paid Gemini tier for 1.0.0**
+- **Current Version**: **v0.8.0** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); deployed)
+- **Current Phase**: **Pre-1.0 Engineering Complete (0.8.0)** — Core loop (0.1–0.7), QA speed & reliability patch (0.7.4), and in-app account deletion + offline PWA shell + Gemini usage logging (0.8.0, deployed); **next: real-phone check & paid Gemini tier → `v1.0.0`**
 
 ---
 
@@ -35,8 +35,8 @@
   - `src/app/drafts/actions.ts`: upload, status (polling + recovery kick), confirm (draft id → garment id, then next ready draft), discard, re-label with note.
   - `/add` (`add-photos.tsx`): multi-select / repeated camera shots, sequential downscale + upload. Old single-photo form and `labelGarmentAction` removed; `LabelReview` moved to `src/components/`.
   - Closet "Needs review" row (`drafts-row.tsx`), `/closet/review/[id]` (form keyed by draft id). Global `ToastHost` + `DraftWatcher` (polls every 3s only while drafts are queued/labeling, refreshes Closet, toasts ready count).
-- [x] **v0.8.0 — In-app account deletion, offline PWA shell & Gemini usage logging** ([ADR 0015](adr/0015-in-app-account-deletion-and-offline-shell.md))
-  - Migration `supabase/migrations/20261130030000_delete_my_account.sql` (pending owner apply in Supabase SQL Editor): adds `public.delete_my_account()` (`security definer`, `set search_path = ''`, granted only to `authenticated`) to delete `auth.users where id = auth.uid()` without introducing an `sb_secret_` key (preserving ADR 0008).
+- [x] **v0.8.0 — In-app account deletion, offline PWA shell & Gemini usage logging** ([ADR 0015](adr/0015-in-app-account-deletion-and-offline-shell.md), deployed)
+  - Migration `supabase/migrations/20261130030000_delete_my_account.sql` (applied): adds `public.delete_my_account()` (`security definer`, `set search_path = ''`, granted only to `authenticated`) to delete `auth.users where id = auth.uid()` without introducing an `sb_secret_` key (preserving ADR 0008).
   - Recursive owner-scoped storage cleanup (`src/server/storage-cleanup.ts` + unit tests in `storage-cleanup.test.ts`) removes all files under `<user_id>/...` (including `checks/`) before invoking `delete_my_account()`, then signs out and redirects to `/sign-in?deleted=1` (clearing `staple:*` localStorage caches).
   - Two-step `DeleteAccount` UI on `/profile` with explicit acknowledgement checkbox; Privacy Policy updated (`2026-11-30`) in both English and Korean.
   - Minimal offline PWA shell: bilingual `public/offline.html` + navigation-only `public/sw.js` (never caches auth HTML, Server Actions, `/auth/*`, or signed Storage URLs), registered via `ServiceWorkerRegister`, excluded from `src/proxy.ts`, with `no-cache` headers on `/sw.js` in `next.config.ts`.
@@ -100,7 +100,7 @@
 
 ## 2. Verification State (Resume Here)
 
-- **v0.8.0 locally**: `npm test` ✅ **67 tests across 11 files** (including `storage-cleanup.test.ts` recursive listing, pagination, dedupe, and chunked removal tests). `npm run lint` ✅. `npm run typecheck` ✅. `npm run build` ✅ (2.4s, 36/36 static/PPR routes cleanly prerendered from a clean `.next`). Ready locally — **apply `supabase/migrations/20261130030000_delete_my_account.sql` in Supabase SQL Editor before pushing**.
+- **v0.8.0 deployed**: `npm test` ✅ **67 tests across 11 files** (including `storage-cleanup.test.ts` recursive listing, pagination, dedupe, and chunked removal tests). `npm run lint` ✅. `npm run typecheck` ✅. `npm run build` ✅ (2.4s, 36/36 static/PPR routes cleanly prerendered from a clean `.next`). Migration `20261130030000_delete_my_account.sql` applied in Supabase and pushed to `origin/main`.
 - **v0.7.4 deployed**: pushed (`afdb435`) to `origin/main` and auto-deployed on Vercel (Seoul `icn1` region).
 - **Live browser QA on production (`v0.7.3`, 2026-11-30)**: checked `https://staple-rose.vercel.app` at 375×812 and 320×568 (zero horizontal overflow, zero console errors, manifest + 5 icons 200 OK). Identified `x-vercel-id: icn1::iad1`, signed-out `DraftWatcher` POSTs & `BottomNav` prefetches on `/privacy`/`/changelog`, `LanguageSwitch` reload abort race, and Korean mid-word wrapping — all fixed in `v0.7.4`. After pushing `v0.7.4`, verify `x-vercel-id` resolves in `icn1::icn1` on production.
 - **v0.5.0 locally**: unit tests (AI prompt locale, `MockProvider` overlap/pairing/Korean output, `purchase_checks` row round-trip, changelog sync), lint, typecheck, and production build all pass; signed-in end-to-end check on `/check` (real Gemini + Supabase Storage + `purchase_checks` table) pending live browser/phone test.
@@ -126,18 +126,17 @@
 6. ~~Apply v0.5.2 migration in Supabase SQL Editor~~ ✅ applied & deployed (`20261130000000_garment_price_and_purchase_date.sql`).
 7. ~~Apply v0.7.0 migration in Supabase SQL Editor~~ ✅ applied & deployed (`20261130010000_personal_matrix_overlay.sql`).
 8. ~~Apply v0.7.2 migration in Supabase SQL Editor~~ ✅ applied & deployed (`20261130020000_nullable_fit_and_weight.sql`).
-9. **Apply v0.8.0 migration in Supabase SQL Editor** (`supabase/migrations/20261130030000_delete_my_account.sql`) before pushing `v0.8.0` to production.
+9. ~~Apply v0.8.0 migration in Supabase SQL Editor~~ ✅ applied & deployed (`20261130030000_delete_my_account.sql`).
 
 ---
 
 ## 4. Next Engineering Steps
 
-1. **Apply v0.8.0 SQL migration & push**: run `supabase/migrations/20261130030000_delete_my_account.sql` in Supabase SQL Editor, then push `v0.8.0` to `origin/main` and verify `/sw.js`, `/offline.html`, and Profile account deletion UI on production.
-2. **Real-phone check** on https://staple-rose.vercel.app: home-screen PWA install, iOS Google OAuth return into PWA (ADR 0008), airplane-mode offline shell check, camera capture/HEIC, crop & 90° rotation on saved photos (iOS Safari CORS fix), labeling latency.
-3. **Prompt check with real photos & v1.0.0 release**: label 3–5 real garments; tune `src/ai/prompts.ts` if slot matching/tone is off; switch Gemini project `staple` to paid tier; once verified on phone, stamp **`v1.0.0`**.
-4. **Photo storage capacity check & optional WebP downscale** ([ADR 0010](adr/0010-garment-image-storage.md), [ADR 0013](adr/0013-keep-supabase-primary-defer-drive-backup.md); not urgent). Photos are already downscaled before upload (`src/lib/downscale-image.ts`, longest edge ≤1280px, JPEG ≤900 KB); only that JPEG is stored in the private `garments` bucket, never the original. To do when convenient:
+1. **Real-phone check** on https://staple-rose.vercel.app: home-screen PWA install, iOS Google OAuth return into PWA (ADR 0008), airplane-mode offline shell check (`/sw.js` + `/offline.html`), camera capture/HEIC, crop & 90° rotation on saved photos (iOS Safari CORS fix), labeling latency.
+2. **Prompt check with real photos & v1.0.0 release**: label 3–5 real garments; tune `src/ai/prompts.ts` if slot matching/tone is off; switch Gemini project `staple` to paid tier; once verified on phone, stamp **`v1.0.0`**.
+3. **Photo storage capacity check & optional WebP downscale** ([ADR 0010](adr/0010-garment-image-storage.md), [ADR 0013](adr/0013-keep-supabase-primary-defer-drive-backup.md); not urgent). Photos are already downscaled before upload (`src/lib/downscale-image.ts`, longest edge ≤1280px, JPEG ≤900 KB); only that JPEG is stored in the private `garments` bucket, never the original. To do when convenient:
    - Measure real stored sizes (Supabase dashboard → Storage → `garments`, or list object sizes) and estimate how many garments fit in the free 1 GB.
    - Switch client downscale to ~1024px WebP (~50–90 KB/photo) if tighter headroom is wanted; verify Gemini tag quality is unchanged.
    - Record the numbers here and in ADR 0010 consequences; a size change is a PATCH release.
-5. **Review real Gemini token logs**: inspect Vercel server logs for `[gemini] usage ...` lines added in `v0.8.0` to confirm real cost per photo/recommendation/check.
-6. **Post-1.0 backlog — Opt-in Google Drive wardrobe backup/export & matrix preset sharing** ([ADR 0013](adr/0013-keep-supabase-primary-defer-drive-backup.md), [ADR 0014](adr/0014-recommendations-and-personal-matrix.md)): Supabase stays primary for all in-app views (thumbnail-only + required Drive links rejected). Add an optional Profile action to export/back up closet photos + metadata to a `Staple/` folder in Google Drive (`drive.file` scope) or a downloadable archive, plus matrix preset sharing/import reusing `MatrixOverlaySchema`.
+4. **Review real Gemini token logs**: inspect Vercel server logs for `[gemini] usage ...` lines added in `v0.8.0` to confirm real cost per photo/recommendation/check.
+5. **Post-1.0 backlog — Opt-in Google Drive wardrobe backup/export & matrix preset sharing** ([ADR 0013](adr/0013-keep-supabase-primary-defer-drive-backup.md), [ADR 0014](adr/0014-recommendations-and-personal-matrix.md)): Supabase stays primary for all in-app views (thumbnail-only + required Drive links rejected). Add an optional Profile action to export/back up closet photos + metadata to a `Staple/` folder in Google Drive (`drive.file` scope) or a downloadable archive, plus matrix preset sharing/import reusing `MatrixOverlaySchema`.
