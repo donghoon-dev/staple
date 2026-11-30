@@ -1,8 +1,8 @@
 # Current Status & Next Steps
 
 - **Last Updated**: 2026-11-30
-- **Current Version**: **v0.9.0** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); `v0.8.0` deployed, `v0.9.0` ready locally — apply SQL migration before pushing)
-- **Current Phase**: **Pre-1.0 Engineering Complete (0.9.0)** — Core loop (0.1–0.7), QA speed & reliability patch (0.7.4), account deletion + offline PWA shell (0.8.0, deployed), and saved looks + AI outfit suggestions + editorial Korean copy polish (0.9.0, ready locally); **next: apply `20261130040000_outfits.sql` → push 0.9.0 → real-phone check & paid Gemini tier for `v1.0.0`**
+- **Current Version**: **v0.9.0** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); deployed)
+- **Current Phase**: **Pre-1.0 Engineering Complete (0.9.0)** — Core loop (0.1–0.7), QA speed & reliability patch (0.7.4), account deletion + offline PWA shell (0.8.0), and saved looks + AI outfit suggestions + editorial Korean copy polish (0.9.0, deployed); **next: real-phone check & paid Gemini tier → `v1.0.0`**
 
 ---
 
@@ -35,8 +35,8 @@
   - `src/app/drafts/actions.ts`: upload, status (polling + recovery kick), confirm (draft id → garment id, then next ready draft), discard, re-label with note.
   - `/add` (`add-photos.tsx`): multi-select / repeated camera shots, sequential downscale + upload. Old single-photo form and `labelGarmentAction` removed; `LabelReview` moved to `src/components/`.
   - Closet "Needs review" row (`drafts-row.tsx`), `/closet/review/[id]` (form keyed by draft id). Global `ToastHost` + `DraftWatcher` (polls every 3s only while drafts are queued/labeling, refreshes Closet, toasts ready count).
-- [x] **v0.9.0 — Saved looks, AI outfit suggestions & editorial copy polish** ([ADR 0016](adr/0016-saved-outfits-and-ai-look-director.md))
-  - Migration `supabase/migrations/20261130040000_outfits.sql` (pending owner apply in Supabase SQL Editor): creates `public.outfits` (`id`, `user_id` with `ON DELETE CASCADE`, `name`, `garment_ids uuid[]`, `seasons`, `occasion`, `memo`, `source`, timestamps) with owner-only RLS and explicit `authenticated` CRUD grants.
+- [x] **v0.9.0 — Saved looks, AI outfit suggestions & editorial copy polish** ([ADR 0016](adr/0016-saved-outfits-and-ai-look-director.md), deployed)
+  - Migration `supabase/migrations/20261130040000_outfits.sql` (applied): creates `public.outfits` (`id`, `user_id` with `ON DELETE CASCADE`, `name`, `garment_ids uuid[]`, `seasons`, `occasion`, `memo`, `source`, timestamps) with owner-only RLS and explicit `authenticated` CRUD grants.
   - Pure outfit layout & state helpers (`src/domain/outfits.ts` + `outfits.test.ts`): `arrangeOutfitSlots` (vertical body-order flat-lay with automatic 2-column side slot for outerwear/accessories), `canSuggestOutfits`, `pickNextOutfit` (non-repeating quick pick), and `outfitSuggestionStateKey`.
   - AI outfit director (`suggestOutfits` across `WardrobeAIProvider`, `GeminiProvider`, `MockProvider`, `prompts.ts`, `output.ts`) + Server Actions (`src/server/outfit-actions.ts`: `createOutfitAction`, `updateOutfitAction`, `deleteOutfitAction`, `suggestOutfitsAction`) + DB row mappers (`src/server/rows.ts`).
   - Closet 2-tab UI (`ClosetShell` → `내 옷` / `룩`): reusable `<OutfitBoard />` (`src/components/outfit-board.tsx`), `LooksView` (season/occasion filters, emoji-free `오늘의 착장` quick-pick, Large/Grid toggle), `OutfitBuilder` (live flat-lay preview + category garment picker + edit/two-step delete), `AiOutfitsPanel` (cached AI combinations, optional anchor garment selector, one-tap `내 룩에 저장`), and garment detail CTA (`이 옷으로 룩 제안받기` → `/closet?tab=looks&ai=1&anchor=<id>`).
@@ -106,7 +106,7 @@
 
 ## 2. Verification State (Resume Here)
 
-- **v0.9.0 locally**: `npm test` ✅ **74 tests across 12 files** (including `outfits.test.ts`, outfit row round-trips in `rows.test.ts`, and `parseOutfitSuggestionPlan`/`MockProvider.suggestOutfits` in `ai.test.ts`). `npm run lint` ✅. `npm run typecheck` ✅. `npm run build` ✅ (2.6s, 36/36 static/PPR routes cleanly prerendered from a clean `.next`). Ready locally — **apply `supabase/migrations/20261130040000_outfits.sql` in Supabase SQL Editor before pushing**.
+- **v0.9.0 deployed**: `npm test` ✅ **74 tests across 12 files** (including `outfits.test.ts`, outfit row round-trips in `rows.test.ts`, and `parseOutfitSuggestionPlan`/`MockProvider.suggestOutfits` in `ai.test.ts`). `npm run lint` ✅. `npm run typecheck` ✅. `npm run build` ✅ (2.6s, 36/36 static/PPR routes cleanly prerendered from a clean `.next`). Migration `20261130040000_outfits.sql` applied in Supabase and pushed to `origin/main`.
 - **v0.8.0 deployed**: migration `20261130030000_delete_my_account.sql` applied in Supabase and pushed (`283a645`) to `origin/main`.
 - **v0.7.4 deployed**: pushed (`afdb435`) to `origin/main` and auto-deployed on Vercel (Seoul `icn1` region).
 - **Live browser QA on production (`v0.7.3`, 2026-11-30)**: checked `https://staple-rose.vercel.app` at 375×812 and 320×568 (zero horizontal overflow, zero console errors, manifest + 5 icons 200 OK). Identified `x-vercel-id: icn1::iad1`, signed-out `DraftWatcher` POSTs & `BottomNav` prefetches on `/privacy`/`/changelog`, `LanguageSwitch` reload abort race, and Korean mid-word wrapping — all fixed in `v0.7.4`. After pushing `v0.7.4`, verify `x-vercel-id` resolves in `icn1::icn1` on production.
@@ -134,14 +134,13 @@
 7. ~~Apply v0.7.0 migration in Supabase SQL Editor~~ ✅ applied & deployed (`20261130010000_personal_matrix_overlay.sql`).
 8. ~~Apply v0.7.2 migration in Supabase SQL Editor~~ ✅ applied & deployed (`20261130020000_nullable_fit_and_weight.sql`).
 9. ~~Apply v0.8.0 migration in Supabase SQL Editor~~ ✅ applied & deployed (`20261130030000_delete_my_account.sql`).
-10. **Apply v0.9.0 migration in Supabase SQL Editor** (`supabase/migrations/20261130040000_outfits.sql`) before pushing `v0.9.0` to production.
+10. ~~Apply v0.9.0 migration in Supabase SQL Editor~~ ✅ applied & deployed (`20261130040000_outfits.sql`).
 
 ---
 
 ## 4. Next Engineering Steps
 
-1. **Apply v0.9.0 SQL migration & push**: run `supabase/migrations/20261130040000_outfits.sql` in Supabase SQL Editor, then push `v0.9.0` to `origin/main` and verify Closet → Looks tab, manual look builder, quick pick, and AI look suggestions on production.
-2. **Real-phone check** on https://staple-rose.vercel.app: home-screen PWA install, iOS Google OAuth return into PWA (ADR 0008), airplane-mode offline shell check (`/sw.js` + `/offline.html`), camera capture/HEIC, crop & 90° rotation on saved photos (iOS Safari CORS fix), labeling latency.
+1. **Real-phone check** on https://staple-rose.vercel.app: home-screen PWA install, iOS Google OAuth return into PWA (ADR 0008), airplane-mode offline shell check (`/sw.js` + `/offline.html`), Closet → Looks (manual builder, quick pick, AI suggestions), camera capture/HEIC, crop & 90° rotation on saved photos (iOS Safari CORS fix), labeling latency.
 2. **Prompt check with real photos & v1.0.0 release**: label 3–5 real garments; tune `src/ai/prompts.ts` if slot matching/tone is off; switch Gemini project `staple` to paid tier; once verified on phone, stamp **`v1.0.0`**.
 3. **Photo storage capacity check & optional WebP downscale** ([ADR 0010](adr/0010-garment-image-storage.md), [ADR 0013](adr/0013-keep-supabase-primary-defer-drive-backup.md); not urgent). Photos are already downscaled before upload (`src/lib/downscale-image.ts`, longest edge ≤1280px, JPEG ≤900 KB); only that JPEG is stored in the private `garments` bucket, never the original. To do when convenient:
    - Measure real stored sizes (Supabase dashboard → Storage → `garments`, or list object sizes) and estimate how many garments fit in the free 1 GB.
