@@ -223,6 +223,7 @@ export const en = {
     profileSaveFailed: "Couldn't save your profile. Try again.",
     profileSaved: "Profile saved.",
     matrixSaveFailed: "Couldn't save your matrix changes. Try again.",
+    accountDeleteFailed: "Couldn't delete your account right now. Try again.",
   },
   profileRequired: {
     title: "Set up your profile first",
@@ -249,6 +250,13 @@ export const en = {
     avoid: "Avoid",
     avoidPlaceholder: "Fabrics, fits or colors you dislike",
     save: "Save profile",
+    dangerTitle: "Account & data",
+    deleteAccount: "Delete account & data",
+    deleteWarning:
+      "This permanently deletes your account, profile, personal essentials matrix, every garment and photo, and all Buy or Pass history.",
+    deleteAcknowledge: "I understand all data will be permanently deleted and cannot be recovered.",
+    deleteConfirm: "Delete permanently",
+    deletingAccount: "Deleting account…",
   },
   signIn: {
     metaTitle: "Sign in",
@@ -258,6 +266,7 @@ export const en = {
     agreeLink: "privacy policy",
     agreeAfter: ".",
     callbackError: "Sign-in didn't complete. Please try again.",
+    accountDeleted: "Your account and all wardrobe data have been permanently deleted.",
     opening: "Opening Google…",
     continue: "Continue with Google",
   },

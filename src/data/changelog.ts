@@ -16,6 +16,24 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.8.0",
+    date: "2026-11-30",
+    title: "In-app account deletion & offline shell",
+    items: [
+      "Added in-app account and data deletion under Profile → Delete account & data, permanently removing your account, profile, personal matrix, garments, photos, and Buy or Pass history.",
+      "Added a minimal offline PWA shell (Service Worker) so opening Staple without a connection shows a clean Korean/English offline screen with a Retry button instead of a browser error.",
+      "Updated the Privacy Policy (effective 2026-11-30) to document instant in-app account deletion.",
+    ],
+    ko: {
+      title: "앱 내 계정 삭제 & 오프라인 화면",
+      items: [
+        "프로필 하단에 '계정 및 데이터 삭제' 기능을 추가해 계정, 체형 프로필, 나만의 기본템, 옷·사진, 살까 말까 기록을 앱 안에서 즉시 영구 삭제할 수 있어요.",
+        "PWA 오프라인 쉘(Service Worker)을 추가해 지하철 등 오프라인 환경에서 앱을 열어도 깨진 오류 화면 대신 깔끔한 오프라인 안내 화면과 다시 시도 버튼을 보여 드려요.",
+        "앱 내 즉시 계정 삭제 안내를 반영해 개인정보 처리방침(시행일 2026-11-30)을 업데이트했어요.",
+      ],
+    },
+  },
+  {
     version: "0.7.4",
     date: "2026-11-30",
     title: "Speed & reliability polish",

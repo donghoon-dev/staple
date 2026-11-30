@@ -27,3 +27,4 @@ Both engineering architecture choices and product/business decisions live here s
 | [0012](0012-korean-first-i18n.md) | Korean-First UI with an English Switch (Cookie Locale + `[lang]` Root Segment) | Engineering & Product | Accepted |
 | [0013](0013-keep-supabase-primary-defer-drive-backup.md) | Keep Supabase as Primary Photo Storage; Defer Optional Google Drive Backup | Engineering & Product | Accepted |
 | [0014](0014-recommendations-and-personal-matrix.md) | Personalized Recommendations (0.6.0) and Overlay-Based Personal Matrix (0.7.0) | Product & Engineering | Accepted |
+| [0015](0015-in-app-account-deletion-and-offline-shell.md) | In-App Account Deletion (SQL RPC) and Minimal Offline PWA Shell | Engineering & Product | Accepted |

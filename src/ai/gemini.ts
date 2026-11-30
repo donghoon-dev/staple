@@ -40,9 +40,17 @@ const RETRY_DELAY_MS = 1_000;
 /** Statuses (0 = network error/timeout) that move on to the next model in the list. */
 const FALL_THROUGH = new Set([0, 404, 429, 500, 503, 504]);
 
+interface GeminiUsageMetadata {
+  promptTokenCount?: number;
+  candidatesTokenCount?: number;
+  thoughtsTokenCount?: number;
+  totalTokenCount?: number;
+}
+
 interface GeminiResponse {
   candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
   promptFeedback?: { blockReason?: string };
+  usageMetadata?: GeminiUsageMetadata;
   error?: { message?: string; status?: string };
 }
 
@@ -147,6 +155,12 @@ export class GeminiProvider implements WardrobeAIProvider {
         if (r.ok) {
           this.lastModel = model;
           if (model !== this.models[0]) console.warn(`[gemini] fell back to ${model}`);
+          if (r.body.usageMetadata) {
+            const u = r.body.usageMetadata;
+            console.info(
+              `[gemini] usage model=${model} prompt=${u.promptTokenCount ?? 0} output=${u.candidatesTokenCount ?? 0} thinking=${u.thoughtsTokenCount ?? 0} total=${u.totalTokenCount ?? 0}`,
+            );
+          }
           return extractText(r.body);
         }
         last = r;

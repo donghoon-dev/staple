@@ -6,8 +6,8 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Skip static assets, icons, the manifest and image files.
+  // Skip static assets, icons, the manifest, offline shell, service worker, and image files.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icons/|manifest.webmanifest|apple-icon.png|icon.svg|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icons/|manifest.webmanifest|apple-icon.png|icon.svg|sw.js|offline.html|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)",
   ],
 };

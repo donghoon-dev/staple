@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import { BottomNav } from "@/components/bottom-nav";
 import { DraftWatcher } from "@/components/draft-watcher";
+import { ServiceWorkerRegister } from "@/components/sw-register";
 import { ToastHost } from "@/components/toast";
 import { isLocale, LOCALES } from "@/i18n";
 import { I18nProvider } from "@/i18n/client";
@@ -70,6 +71,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
             <BottomNav />
             <DraftWatcher />
           </Suspense>
+          <ServiceWorkerRegister />
           <ToastHost />
         </I18nProvider>
       </body>

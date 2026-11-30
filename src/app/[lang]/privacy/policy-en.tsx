@@ -61,9 +61,13 @@ export function PolicyEn() {
 
       <Section title="5. Keeping and deleting your data">
         <p>
-          Your data stays until you delete it or ask us to. You can delete any garment and its photo in the app
-          (Closet → the garment → Delete). To delete your account and everything stored with it,
-          or to ask a question, open an issue on{" "}
+          Your data stays until you delete it. You can delete any garment and its photo at any time (Closet → the
+          garment → Delete), or permanently delete your entire account and all stored data (profile, personal
+          essentials matrix, garments, photos, and purchase checks) directly in the app under{" "}
+          <b className="font-medium text-foreground">Profile → Delete account &amp; data</b>.
+        </p>
+        <p>
+          If you have a question or need help deleting data, open an issue on{" "}
           <a
             href={REPO_ISSUES_URL}
             target="_blank"
@@ -72,8 +76,7 @@ export function PolicyEn() {
           >
             GitHub
           </a>{" "}
-          or use the support email shown on the Google sign-in screen. We delete it promptly after confirming the
-          request.
+          or use the support email shown on the Google sign-in screen.
         </p>
       </Section>
 

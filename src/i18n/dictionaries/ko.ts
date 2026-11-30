@@ -220,6 +220,7 @@ export const ko: Dict = {
     profileSaveFailed: "프로필을 저장하지 못했어요. 다시 시도해 주세요.",
     profileSaved: "프로필을 저장했어요.",
     matrixSaveFailed: "기본템 변경사항을 저장하지 못했어요. 다시 시도해 주세요.",
+    accountDeleteFailed: "계정을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.",
   },
   profileRequired: {
     title: "먼저 프로필을 설정해 주세요",
@@ -245,6 +246,13 @@ export const ko: Dict = {
     avoid: "피하고 싶은 것",
     avoidPlaceholder: "싫어하는 소재, 핏, 색",
     save: "프로필 저장",
+    dangerTitle: "계정 및 데이터",
+    deleteAccount: "계정 및 데이터 삭제",
+    deleteWarning:
+      "계정, 체형 프로필, 나만의 기본템 설정, 등록한 모든 옷과 사진, 살까 말까 기록이 즉시 영구 삭제돼요.",
+    deleteAcknowledge: "삭제된 데이터는 복구할 수 없음을 확인했어요.",
+    deleteConfirm: "영구 삭제",
+    deletingAccount: "계정 삭제 중…",
   },
   signIn: {
     metaTitle: "로그인",
@@ -254,6 +262,7 @@ export const ko: Dict = {
     agreeLink: "개인정보 처리방침",
     agreeAfter: "에 따른 데이터 처리에 동의하게 돼요.",
     callbackError: "로그인이 완료되지 않았어요. 다시 시도해 주세요.",
+    accountDeleted: "계정과 모든 옷장 데이터를 영구 삭제했어요.",
     opening: "Google 여는 중…",
     continue: "Google로 계속하기",
   },

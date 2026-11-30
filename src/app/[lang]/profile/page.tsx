@@ -8,6 +8,7 @@ import { CURRENT_VERSION } from "@/data/changelog";
 import { requireUser } from "@/server/auth";
 import { getProfile } from "@/server/data";
 import { signOutAction } from "./actions";
+import { DeleteAccount } from "./delete-account";
 import { ProfileForm } from "./profile-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -32,6 +33,8 @@ export default async function ProfilePage({ searchParams }: PageProps<"/[lang]/p
         <AboutLink href="/changelog" label={t.profile.whatsNew} value={`v${CURRENT_VERSION}`} />
         <AboutLink href="/privacy" label={t.profile.privacy} />
       </ul>
+
+      <DeleteAccount />
     </>
   );
 }

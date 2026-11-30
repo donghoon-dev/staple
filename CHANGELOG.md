@@ -2,6 +2,14 @@
 
 User-facing release notes. The in-app copy lives in `src/data/changelog.ts` and must match this file and `package.json` (`npm test` checks it). Versioning rules: [ADR 0009](docs/adr/0009-versioning-and-roadmap.md).
 
+## v0.8.0 (2026-11-30)
+
+In-app account deletion & offline shell.
+
+- Added in-app account and data deletion under Profile → Delete account & data, permanently removing your account, profile, personal matrix, garments, photos, and Buy or Pass history.
+- Added a minimal offline PWA shell (Service Worker) so opening Staple without a connection shows a clean Korean/English offline screen with a Retry button instead of a browser error.
+- Updated the Privacy Policy (effective 2026-11-30) to document instant in-app account deletion.
+
 ## v0.7.4 (2026-11-30)
 
 Speed & reliability polish.

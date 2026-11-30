@@ -5,7 +5,7 @@ import { getLocale, getT } from "@/i18n/server";
 import { PolicyEn } from "./policy-en";
 import { PolicyKo } from "./policy-ko";
 
-const EFFECTIVE = "2026-11-29";
+const EFFECTIVE = "2026-11-30";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
