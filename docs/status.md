@@ -1,8 +1,8 @@
 # Current Status & Next Steps
 
 - **Last Updated**: 2026-11-30
-- **Current Version**: **v0.7.1** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); `v0.7.0` deployed, `v0.7.1` ready locally to push)
-- **Current Phase**: **Phase 1 Core Loop Complete (0.7.x)** — Steps 1–4, background labeling (0.3.0), Korean UI (0.4.0), Buy or Pass (0.5.0), saved-garment editing (0.5.1), photo crop + price/date (0.5.2), Personalized Recommendations (0.6.0), Personal Essentials Matrix overlay (0.7.0, deployed), and `/add` staging + explicit AI send (0.7.1, ready locally); **next: push 0.7.1 → real-phone check & 1.0.0 reliability polish**
+- **Current Version**: **v0.7.2** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); `v0.7.1` deployed, `v0.7.2` ready locally awaiting SQL migration)
+- **Current Phase**: **Phase 1 Core Loop Complete (0.7.x)** — Steps 1–4, background labeling (0.3.0), Korean UI (0.4.0), Buy or Pass (0.5.0), saved-garment editing (0.5.1), photo crop + price/date (0.5.2), Personalized Recommendations (0.6.0), Personal Essentials Matrix overlay (0.7.0), `/add` staging + explicit AI send (0.7.1, deployed), and category-aware fit/weight + 90° photo rotation (0.7.2, ready locally); **next: apply 0.7.2 SQL migration → push 0.7.2 → real-phone check & 1.0.0 reliability polish**
 
 ---
 
@@ -35,7 +35,11 @@
   - `src/app/drafts/actions.ts`: upload, status (polling + recovery kick), confirm (draft id → garment id, then next ready draft), discard, re-label with note.
   - `/add` (`add-photos.tsx`): multi-select / repeated camera shots, sequential downscale + upload. Old single-photo form and `labelGarmentAction` removed; `LabelReview` moved to `src/components/`.
   - Closet "Needs review" row (`drafts-row.tsx`), `/closet/review/[id]` (form keyed by draft id). Global `ToastHost` + `DraftWatcher` (polls every 3s only while drafts are queued/labeling, refreshes Closet, toasts ready count).
-- [x] **v0.7.1 — `/add` local staging grid & explicit AI send**
+- [x] **v0.7.2 — Category-aware fit/weight & 90° photo rotation**
+  - Migration `supabase/migrations/20261130020000_nullable_fit_and_weight.sql`: drops `NOT NULL` on `garments.weight_level` and `garments.fit`.
+  - Added `categoryHasFitAndWeight` (`src/domain/schemas.ts`): hides and nulls `fit` and `weightLevel` for `footwear` and `accessories` across AI normalization (`src/ai/output.ts`, `prompts.ts`, `snapshot.ts`, `mock.ts`), DB row mapping (`src/server/rows.ts`), `LabelReview`, `/closet/[id]`, and `/check` results.
+  - Added 90° clockwise rotation (`renderRotatedPreview`, `cropImageForAI(..., turns)`, `nextQuarterTurn`, `rotatedDimensions` in `src/lib/downscale-image.ts`) and a `↻ 90°` button in `ImageCropperModal` (`src/components/image-cropper.tsx`).
+- [x] **v0.7.1 — `/add` local staging grid & explicit AI send** (deployed)
   - Refactored `src/app/[lang]/add/add-photos.tsx` so newly snapped/selected photos stay locally in a 2-column staging grid (`status: "staged"`) until the user explicitly taps **Start AI labeling (N photos)**.
   - Each staged photo supports in-place **Crop** (always preserving the original uncropped blob for clean re-cropping) and **Remove (✕)**, plus one-tap retry for failed uploads; removed the redundant single-photo `Crop & add 1 photo` button.
 - [x] **v0.7.0 — Personal essentials matrix overlay (`/gaps`)** ([ADR 0014](adr/0014-recommendations-and-personal-matrix.md), deployed)
@@ -81,7 +85,7 @@
 
 ## 2. Verification State (Resume Here)
 
-- `npm test` ✅ 59 tests across 10 files (v0.7.0). `npm run lint` ✅. `npm run typecheck` ✅. `npm run build` ✅ (clean `.next`; the earlier Turbopack CSS failure only occurred from a dirty `.next` cache).
+- `npm test` ✅ 63 tests across 10 files (v0.7.2). `npm run lint` ✅. `npm run typecheck` ✅. `npm run build` ✅ (clean `.next`; the earlier Turbopack CSS failure only occurred from a dirty `.next` cache).
 - **v0.5.0 locally**: unit tests (AI prompt locale, `MockProvider` overlap/pairing/Korean output, `purchase_checks` row round-trip, changelog sync), lint, typecheck, and production build all pass; signed-in end-to-end check on `/check` (real Gemini + Supabase Storage + `purchase_checks` table) pending live browser/phone test.
 - `/add` verified end-to-end in a desktop browser with the mock provider **and with real Gemini** (`.env.local` key; synthetic navy tee → "Plain Navy Crewneck T-Shirt", `M-TOP-01`, served by `gemini-3.5-flash` after `3.8-flash` was overloaded, ~30s).
 - Free-tier Gemini is flaky right now (2.5-flash retired for new users; 3.8/3.7-flash 503 or hang; 3.5-flash-lite consistently ~1s). See ADR 0006 consequences.
@@ -104,6 +108,7 @@
 5. ~~Open Decision #5~~ ✅ client downscale + private bucket ([ADR 0010](adr/0010-garment-image-storage.md)).
 6. ~~Apply v0.5.2 migration in Supabase SQL Editor~~ ✅ applied & deployed (`20261130000000_garment_price_and_purchase_date.sql`).
 7. ~~Apply v0.7.0 migration in Supabase SQL Editor~~ ✅ applied & deployed (`20261130010000_personal_matrix_overlay.sql`).
+8. **Apply v0.7.2 migration in Supabase SQL Editor** before pushing `v0.7.2`: run `supabase/migrations/20261130020000_nullable_fit_and_weight.sql` (allows `null` for `garments.weight_level` and `garments.fit` on footwear/accessories).
 
 ---
 
@@ -113,7 +118,7 @@
    - If latency stays ~30s, reorder `GEMINI_MODEL` (e.g. `gemini-3.5-flash-lite` first) or move to the paid tier.
 2. **Prompt check with real photos**: label 3–5 real garments; tune `src/ai/prompts.ts` if slot matching/tone is off; revisit model order if latency stays high.
 3. **Verify 0.2.0 on production + phone**: Google sign-in from the home-screen PWA on iOS (must return into the PWA, ADR 0008), profile save, add → save → closet grid → delete.
-4. **Deploy v0.7.1** (`/add` staging grid & explicit AI send, no DB migration required).
+4. **Deploy v0.7.2** once the owner confirms `20261130020000_nullable_fit_and_weight.sql` ran cleanly in Supabase.
 5. **v1.0.0 reliability polish**: paid Gemini tier, real-phone verification, offline shell / service worker, in-app account & data deletion.
 6. **Photo storage capacity check & optional WebP downscale** ([ADR 0010](adr/0010-garment-image-storage.md), [ADR 0013](adr/0013-keep-supabase-primary-defer-drive-backup.md); not urgent). Photos are already downscaled before upload (`src/lib/downscale-image.ts`, longest edge ≤1280px, JPEG ≤900 KB); only that JPEG is stored in the private `garments` bucket, never the original. To do when convenient:
    - Measure real stored sizes (Supabase dashboard → Storage → `garments`, or list object sizes) and estimate how many garments fit in the free 1 GB.

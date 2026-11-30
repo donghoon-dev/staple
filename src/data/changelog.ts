@@ -16,6 +16,22 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.7.2",
+    date: "2026-11-30",
+    title: "Category-aware tags & 90° photo rotation",
+    items: [
+      "Footwear and accessories no longer show garment-only Fit and Weight fields across review, detail, edit, and Buy or Pass screens.",
+      "Added a 90° rotate button inside the photo cropper so sideways or upside-down flat-lay photos can be fixed right inside Staple.",
+    ],
+    ko: {
+      title: "카테고리별 맞춤 항목 & 사진 90° 회전",
+      items: [
+        "신발과 액세서리에서는 어색한 '핏'과 '두께' 항목을 숨기고 의류(아우터·상의·하의·스커트/원피스)에만 표시·저장해요.",
+        "사진 자르기 화면에 '90° 회전' 버튼을 추가해, 바닥에 놓고 찍다가 옆으로 누운 사진도 앱 안에서 바로 세우고 자를 수 있어요.",
+      ],
+    },
+  },
+  {
     version: "0.7.1",
     date: "2026-11-30",
     title: "Crop & review before AI labeling",

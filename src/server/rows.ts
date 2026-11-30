@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { EMPTY_MATRIX_OVERLAY, normalizeMatrixOverlay } from "@/domain/matrix";
 import {
+  categoryHasFitAndWeight,
   GarmentLabelSchema,
   GarmentSchema,
   MatrixOverlaySchema,
@@ -44,9 +45,9 @@ export interface GarmentRow {
   essential_slot_id: string | null;
   colors: unknown;
   material: string;
-  weight_level: string;
+  weight_level: string | null;
   seasons: string[];
-  fit: string;
+  fit: string | null;
   role: string;
   memo: string | null;
   price?: string | null;
@@ -134,6 +135,7 @@ export function garmentUpdateToRow(label: GarmentLabel, meta: string | null | Ga
   const l = GarmentLabelSchema.parse(label);
   const secondary = l.colors.secondary.map((c) => c.trim()).filter(Boolean);
   const fields: GarmentMetaInput = typeof meta === "string" || meta === null ? { memo: meta } : meta;
+  const hasApparelSpecs = categoryHasFitAndWeight(l.categoryMajor);
   return {
     title: l.title.trim(),
     category_major: l.categoryMajor,
@@ -145,9 +147,9 @@ export function garmentUpdateToRow(label: GarmentLabel, meta: string | null | Ga
       tone: l.colors.tone,
     },
     material: l.material.trim(),
-    weight_level: l.weightLevel,
+    weight_level: hasApparelSpecs ? (l.weightLevel ?? "mid") : null,
     seasons: l.seasons,
-    fit: l.fit,
+    fit: hasApparelSpecs ? (l.fit ?? "regular") : null,
     role: l.role,
     memo: fields.memo?.trim().slice(0, 1000) || null,
     price: fields.price?.trim().slice(0, 40) || null,

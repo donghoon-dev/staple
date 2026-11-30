@@ -115,12 +115,13 @@ export const en = {
     deleting: "Deleting…",
   },
   cropper: {
-    title: "Crop photo",
+    title: "Crop & rotate",
     cancel: "Cancel",
     apply: "Apply",
-    applying: "Cropping…",
-    hint: "Drag corners to keep only the garment you want.",
-    failed: "Couldn't crop this photo.",
+    applying: "Saving…",
+    rotate: "90°",
+    hint: "Drag corners to keep only the garment you want, or rotate 90°.",
+    failed: "Couldn't edit this photo.",
     presets: {
       full: "Full",
       upper: "Upper",

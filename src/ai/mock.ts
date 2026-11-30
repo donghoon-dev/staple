@@ -43,6 +43,16 @@ function guessLabel(memo: string | undefined, gender: LabelGarmentInput["gender"
       essentialSlotId: null, material: "cotton denim", weightLevel: "mid",
       seasons: ["spring", "fall", "winter"], fit: "regular", role: "staple" };
   }
+  if (/sneaker|shoe|loafer|boot|derby|sandal|신발|스니커즈|로퍼|구두|부츠/.test(note)) {
+    return { ...base, title: `${color} leather sneakers`, categoryMajor: "footwear", categoryMinor: "sneakers",
+      essentialSlotId: m ? "M-SHO-01" : "W-SHO-01", material: "smooth leather", weightLevel: null,
+      seasons: ["spring", "summer", "fall", "winter"], fit: null, role: "staple" };
+  }
+  if (/bag|belt|hat|cap|scarf|가방|벨트|모자|머플러/.test(note)) {
+    return { ...base, title: `${color} leather belt`, categoryMajor: "accessories", categoryMinor: "belt",
+      essentialSlotId: null, material: "calfskin leather", weightLevel: null,
+      seasons: ["spring", "summer", "fall", "winter"], fit: null, role: "staple" };
+  }
   if (/knit|sweater|cardigan/.test(note)) {
     return { ...base, title: `${color} crewneck knit`, categoryMajor: "tops", categoryMinor: "sweater",
       essentialSlotId: null, material: "merino wool", weightLevel: "mid",

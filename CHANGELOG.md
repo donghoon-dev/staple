@@ -2,6 +2,13 @@
 
 User-facing release notes. The in-app copy lives in `src/data/changelog.ts` and must match this file and `package.json` (`npm test` checks it). Versioning rules: [ADR 0009](docs/adr/0009-versioning-and-roadmap.md).
 
+## v0.7.2 (2026-11-30)
+
+Category-aware tags & 90° photo rotation.
+
+- Footwear and accessories no longer show garment-only Fit and Weight fields across review, detail, edit, and Buy or Pass screens.
+- Added a 90° rotate button inside the photo cropper so sideways or upside-down flat-lay photos can be fixed right inside Staple.
+
 ## v0.7.1 (2026-11-30)
 
 Crop & review before AI labeling.

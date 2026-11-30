@@ -3,7 +3,7 @@
  * Strips URLs, image paths, timestamps and user IDs to keep tokens lean; archived garments
  * are excluded. Output is deterministic (stable key order) so prompts are cache-friendly.
  */
-import type { Garment, Profile } from "@/domain/schemas";
+import { categoryHasFitAndWeight, type Garment, type Profile } from "@/domain/schemas";
 
 const MEMO_MAX = 140;
 
@@ -14,9 +14,9 @@ export interface ClosetSnapshotItem {
   slot: string | null;
   color: string; // primary[+secondary] · tone
   material: string;
-  weight: Garment["weightLevel"];
+  weight?: NonNullable<Garment["weightLevel"]>;
   seasons: Garment["seasons"];
-  fit: Garment["fit"];
+  fit?: NonNullable<Garment["fit"]>;
   role: Garment["role"];
   price?: string;
   memo?: string;
@@ -45,11 +45,13 @@ export function toClosetSnapshot(garments: readonly Garment[]): ClosetSnapshot {
         slot: g.essentialSlotId,
         color: `${colors} · ${g.colors.tone}`,
         material: g.material,
-        weight: g.weightLevel,
         seasons: g.seasons,
-        fit: g.fit,
         role: g.role,
       };
+      if (categoryHasFitAndWeight(g.categoryMajor)) {
+        if (g.weightLevel) item.weight = g.weightLevel;
+        if (g.fit) item.fit = g.fit;
+      }
       const price = g.price?.trim();
       if (price) item.price = price;
       const memo = g.memo?.trim();

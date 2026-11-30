@@ -5,7 +5,14 @@ import { useState, useTransition } from "react";
 import { Segmented } from "@/components/segmented";
 import { colorName } from "@/data/essentials-matrix.ko";
 import { effectiveSlotText, findEffectiveSlot } from "@/domain/matrix";
-import type { FinalAction, Gender, MatrixOverlay, PurchaseCheck, PurchaseVerdict } from "@/domain/schemas";
+import {
+  categoryHasFitAndWeight,
+  type FinalAction,
+  type Gender,
+  type MatrixOverlay,
+  type PurchaseCheck,
+  type PurchaseVerdict,
+} from "@/domain/schemas";
 import { useLocale, useT } from "@/i18n/client";
 import { deleteCheckAction, saveCheckToClosetAction, setCheckActionAction } from "@/server/check-actions";
 
@@ -184,8 +191,12 @@ export function CheckResultView({
         <div className="mt-3 flex flex-wrap gap-1.5 border-t border-border pt-3 text-xs text-muted">
           <Tag>{colorsText}</Tag>
           <Tag>{candidate.material}</Tag>
-          <Tag>{t.enums.weight[candidate.weightLevel]}</Tag>
-          <Tag>{t.enums.fit[candidate.fit]}</Tag>
+          {categoryHasFitAndWeight(candidate.categoryMajor) && candidate.weightLevel && (
+            <Tag>{t.enums.weight[candidate.weightLevel]}</Tag>
+          )}
+          {categoryHasFitAndWeight(candidate.categoryMajor) && candidate.fit && (
+            <Tag>{t.enums.fit[candidate.fit]}</Tag>
+          )}
           <Tag>{candidate.seasons.map((s) => t.enums.season[s]).join("·")}</Tag>
           <Tag>{t.enums.role[candidate.role]}</Tag>
         </div>

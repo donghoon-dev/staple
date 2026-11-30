@@ -114,12 +114,13 @@ export const ko: Dict = {
     deleting: "삭제 중…",
   },
   cropper: {
-    title: "사진 자르기",
+    title: "자르기 · 회전",
     cancel: "취소",
     apply: "적용",
-    applying: "자르는 중…",
-    hint: "모서리를 끌어 원하는 옷 영역만 남겨 주세요.",
-    failed: "사진을 자르지 못했어요.",
+    applying: "적용 중…",
+    rotate: "90° 회전",
+    hint: "모서리를 끌어 원하는 영역만 남기거나 90° 회전하세요.",
+    failed: "사진을 편집하지 못했어요.",
     presets: {
       full: "전체",
       upper: "상체",

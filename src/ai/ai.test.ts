@@ -94,6 +94,21 @@ describe("model output parsing", () => {
     expect(parseGarmentLabel(JSON.stringify(label), "female").essentialSlotId).toBeNull();
   });
 
+  it("normalizes footwear/accessories to null fit and weightLevel and omits them from closet snapshots", () => {
+    const parsed = parseGarmentLabel(
+      JSON.stringify({ ...label, categoryMajor: "footwear", categoryMinor: "sneakers", essentialSlotId: "M-SHO-01" }),
+      "male",
+    );
+    expect(parsed.fit).toBeNull();
+    expect(parsed.weightLevel).toBeNull();
+
+    const snap = toClosetSnapshot([
+      garment({ categoryMajor: "footwear", categoryMinor: "sneakers", essentialSlotId: "M-SHO-01", fit: null, weightLevel: null }),
+    ]);
+    expect(snap[0]).not.toHaveProperty("fit");
+    expect(snap[0]).not.toHaveProperty("weight");
+  });
+
   it("drops purchase references to garments not in the closet", () => {
     const text = JSON.stringify({
       verdict: "pass",

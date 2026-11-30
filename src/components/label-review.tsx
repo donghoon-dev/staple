@@ -4,6 +4,7 @@ import { useState } from "react";
 import { SEASONS } from "@/data/essentials-matrix";
 import { effectiveSlotText, findEffectiveSlot, resolveEffectiveMatrix } from "@/domain/matrix";
 import {
+  categoryHasFitAndWeight,
   CategoryMajorSchema,
   ColorToneSchema,
   FitSchema,
@@ -55,6 +56,17 @@ export function LabelReview({
       ? label.essentialSlotId
       : null;
   const lowConfidence = label.confidence !== undefined && label.confidence < LOW_CONFIDENCE;
+  const hasFitAndWeight = categoryHasFitAndWeight(label.categoryMajor);
+
+  function handleCategoryChange(nextCategory: GarmentLabel["categoryMajor"]) {
+    const nextHas = categoryHasFitAndWeight(nextCategory);
+    onChange({
+      ...label,
+      categoryMajor: nextCategory,
+      weightLevel: nextHas ? (label.weightLevel ?? "mid") : null,
+      fit: nextHas ? (label.fit ?? "regular") : null,
+    });
+  }
 
   return (
     <section className="space-y-4 rounded-2xl border border-border bg-surface p-4">
@@ -86,7 +98,7 @@ export function LabelReview({
             value={label.categoryMajor}
             options={CategoryMajorSchema.options}
             labels={e.category}
-            onChange={(v) => set("categoryMajor", v)}
+            onChange={handleCategoryChange}
           />
         </Field>
         <Field label={L.type}>
@@ -153,13 +165,15 @@ export function LabelReview({
         <input className={inputCls} value={label.material} onChange={(e) => set("material", e.target.value)} />
       </Field>
 
-      <Field label={L.weight}>
-        <Segmented
-          value={label.weightLevel}
-          options={WeightLevelSchema.options.map((v) => ({ value: v, label: e.weight[v] }))}
-          onChange={(v) => set("weightLevel", v)}
-        />
-      </Field>
+      {hasFitAndWeight && (
+        <Field label={L.weight}>
+          <Segmented
+            value={label.weightLevel ?? "mid"}
+            options={WeightLevelSchema.options.map((v) => ({ value: v, label: e.weight[v] }))}
+            onChange={(v) => set("weightLevel", v)}
+          />
+        </Field>
+      )}
 
       <Field label={L.seasons}>
         <div className="flex flex-wrap gap-2">
@@ -185,13 +199,15 @@ export function LabelReview({
         </div>
       </Field>
 
-      <Field label={L.fit}>
-        <Segmented
-          value={label.fit}
-          options={FitSchema.options.map((v) => ({ value: v, label: e.fit[v] }))}
-          onChange={(v) => set("fit", v)}
-        />
-      </Field>
+      {hasFitAndWeight && (
+        <Field label={L.fit}>
+          <Segmented
+            value={label.fit ?? "regular"}
+            options={FitSchema.options.map((v) => ({ value: v, label: e.fit[v] }))}
+            onChange={(v) => set("fit", v)}
+          />
+        </Field>
+      )}
 
       <Field label={L.role}>
         <Segmented

@@ -8,6 +8,7 @@ import { showToast } from "@/components/toast";
 import { colorName } from "@/data/essentials-matrix.ko";
 import { effectiveSlotText, findEffectiveSlot } from "@/domain/matrix";
 import {
+  categoryHasFitAndWeight,
   GarmentLabelSchema,
   type Garment,
   type GarmentLabel,
@@ -114,6 +115,7 @@ export function GarmentDetailClient({
     showToast({ message: t.garment.photoUpdated });
   }
 
+  const showFitAndWeight = categoryHasFitAndWeight(garment.categoryMajor);
   const rows: [string, string][] = [
     [t.garment.category, `${e.category[garment.categoryMajor]} · ${garment.categoryMinor}`],
     [
@@ -127,11 +129,11 @@ export function GarmentDetailClient({
       `${[garment.colors.primary, ...garment.colors.secondary].map((c) => colorName(c, locale)).join(", ")} · ${e.tone[garment.colors.tone]}`,
     ],
     [t.garment.material, garment.material],
-    [t.garment.weight, e.weight[garment.weightLevel]],
-    [t.garment.seasons, garment.seasons.map((s) => e.season[s]).join(", ")],
-    [t.garment.fit, e.fit[garment.fit]],
-    [t.garment.role, e.role[garment.role]],
   ];
+  if (showFitAndWeight && garment.weightLevel) rows.push([t.garment.weight, e.weight[garment.weightLevel]]);
+  rows.push([t.garment.seasons, garment.seasons.map((s) => e.season[s]).join(", ")]);
+  if (showFitAndWeight && garment.fit) rows.push([t.garment.fit, e.fit[garment.fit]]);
+  rows.push([t.garment.role, e.role[garment.role]]);
   if (garment.price) rows.push([t.garment.price, garment.price]);
   if (garment.purchasedOn) rows.push([t.garment.purchasedOn, garment.purchasedOn]);
 

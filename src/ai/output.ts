@@ -6,6 +6,7 @@ import { z } from "zod";
 import { getSlotsFor, type EssentialSlotId } from "@/data/essentials-matrix";
 import { normalizeMatrixOverlay, resolveEffectiveMatrix } from "@/domain/matrix";
 import {
+  categoryHasFitAndWeight,
   GarmentLabelSchema,
   MatrixProposalSchema,
   PurchaseAnalysisSchema,
@@ -45,19 +46,23 @@ export function parseModelJson<S extends z.ZodType>(text: string, schema: S): z.
   return result.data;
 }
 
-/** Drop a slot ID that does not belong to the user's effective matrix (wrong gender, hidden, or unknown custom ID). */
+/** Drop slot IDs outside the effective matrix and enforce category-aware fit/weight rules. */
 export function normalizeLabel(
   label: GarmentLabel,
   gender: Gender,
   overlay?: MatrixOverlay,
 ): GarmentLabel {
   const slotId = label.essentialSlotId;
-  if (!slotId) return label;
-  const allowed = new Set<string>(resolveEffectiveMatrix(gender, overlay).map((s) => s.id));
-  if (!allowed.has(slotId)) {
-    return { ...label, essentialSlotId: null };
-  }
-  return label;
+  const allowed = slotId ? new Set<string>(resolveEffectiveMatrix(gender, overlay).map((s) => s.id)) : null;
+  const essentialSlotId = slotId && allowed && !allowed.has(slotId) ? null : slotId;
+  const hasApparelSpecs = categoryHasFitAndWeight(label.categoryMajor);
+
+  return {
+    ...label,
+    essentialSlotId,
+    weightLevel: hasApparelSpecs ? (label.weightLevel ?? "mid") : null,
+    fit: hasApparelSpecs ? (label.fit ?? "regular") : null,
+  };
 }
 
 export function parseGarmentLabel(

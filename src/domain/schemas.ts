@@ -24,6 +24,11 @@ export const CategoryMajorSchema = z.enum([
 ]);
 export const WeightLevelSchema = z.enum(["light", "mid", "heavy"]);
 export const FitSchema = z.enum(["slim", "regular", "relaxed", "wide"]);
+
+/** Apparel categories carry fabric weight and fit; footwear and accessories leave them null. */
+export function categoryHasFitAndWeight(category: z.infer<typeof CategoryMajorSchema>): boolean {
+  return category !== "footwear" && category !== "accessories";
+}
 export const GarmentRoleSchema = z.enum(["staple", "sub_staple", "accent"]);
 export const ColorToneSchema = z.enum(["light_neutral", "dark_neutral", "warm", "cool"]);
 export const LifestyleSchema = z.enum([
@@ -96,9 +101,9 @@ export const GarmentLabelSchema = z.object({
   essentialSlotId: EssentialSlotIdSchema.nullable(),
   colors: GarmentColorsSchema,
   material: z.string().min(1).max(120),
-  weightLevel: WeightLevelSchema,
+  weightLevel: WeightLevelSchema.nullable(),
   seasons: z.array(SeasonSchema).min(1),
-  fit: FitSchema,
+  fit: FitSchema.nullable(),
   role: GarmentRoleSchema,
   /** Model self-reported confidence (0–1) used to highlight tags worth reviewing. */
   confidence: z.number().min(0).max(1).optional(),

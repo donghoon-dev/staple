@@ -87,6 +87,26 @@ describe("garment rows", () => {
     const g = garmentFromRow({ ...row, archived_at: null, created_at: "2026-11-30T10:00:00+00:00" });
     expect(g.essentialSlotId).toBe("U-k3m9p2");
   });
+
+  it("clears fit and weight_level for footwear and accessories", () => {
+    const patch = garmentUpdateToRow(
+      { ...label, categoryMajor: "footwear", categoryMinor: "sneakers", essentialSlotId: "M-SHO-01" },
+      null,
+    );
+    expect(patch.fit).toBeNull();
+    expect(patch.weight_level).toBeNull();
+
+    const g = garmentFromRow({
+      id: GID,
+      user_id: USER,
+      image_path: garmentImagePath(USER, GID),
+      ...patch,
+      archived_at: null,
+      created_at: "2026-11-30T10:00:00+00:00",
+    });
+    expect(g.fit).toBeNull();
+    expect(g.weightLevel).toBeNull();
+  });
 });
 
 describe("profile rows", () => {

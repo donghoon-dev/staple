@@ -1,8 +1,16 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/client";
-import { clampCropRect, cropImageForAI, FULL_CROP, type CropRect } from "@/lib/downscale-image";
+import {
+  clampCropRect,
+  cropImageForAI,
+  FULL_CROP,
+  nextQuarterTurn,
+  renderRotatedPreview,
+  type CropRect,
+  type QuarterTurns,
+} from "@/lib/downscale-image";
 
 type Handle = "move" | "nw" | "ne" | "sw" | "se";
 
@@ -16,8 +24,8 @@ const PRESETS: { key: "full" | "upper" | "lower" | "shoes"; rect: CropRect }[] =
 ];
 
 /**
- * Mobile-first touch/mouse image cropper modal.
- * Supports free corner resizing, box dragging, and 1-tap full-body presets (upper/lower/shoes).
+ * Mobile-first touch/mouse image cropper & 90° rotator modal.
+ * Supports free corner resizing, box dragging, 90° clockwise rotation, and 1-tap full-body presets.
  */
 export function ImageCropperModal({
   src,
@@ -45,8 +53,29 @@ export function ImageCropperModal({
   } | null>(null);
 
   const [rect, setRect] = useState<CropRect>({ x: 0.05, y: 0.05, width: 0.9, height: 0.9 });
+  const [turns, setTurns] = useState<QuarterTurns>(0);
+  const [previewUrl, setPreviewUrl] = useState<string>(src);
+  const [rotating, setRotating] = useState(false);
   const [applying, setApplying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Revoke any generated rotated preview URL on change or unmount.
+  const previewUrlRef = useRef(previewUrl);
+  useEffect(() => {
+    const prev = previewUrlRef.current;
+    previewUrlRef.current = previewUrl;
+    if (prev !== src && prev !== previewUrl) {
+      URL.revokeObjectURL(prev);
+    }
+  }, [previewUrl, src]);
+  useEffect(
+    () => () => {
+      if (previewUrlRef.current !== src) {
+        URL.revokeObjectURL(previewUrlRef.current);
+      }
+    },
+    [src],
+  );
 
   function startDrag(handle: Handle, e: React.PointerEvent) {
     e.preventDefault();
@@ -101,11 +130,36 @@ export function ImageCropperModal({
     dragRef.current = null;
   }
 
+  async function handleRotate() {
+    if (rotating || applying) return;
+    setError(null);
+    const next = nextQuarterTurn(turns);
+    if (next === 0) {
+      setTurns(0);
+      setPreviewUrl(src);
+      setRect(FULL_CROP);
+      return;
+    }
+    setRotating(true);
+    try {
+      const blob = await renderRotatedPreview(sourceBlob ?? src, next);
+      const url = URL.createObjectURL(blob);
+      setTurns(next);
+      setPreviewUrl(url);
+      // Reset to full frame so users who only want to fix orientation can tap Apply right away.
+      setRect(FULL_CROP);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : C.failed);
+    } finally {
+      setRotating(false);
+    }
+  }
+
   async function handleApply() {
     setError(null);
     setApplying(true);
     try {
-      const blob = await cropImageForAI(sourceBlob ?? src, rect);
+      const blob = await cropImageForAI(sourceBlob ?? src, rect, turns);
       await onConfirm(blob);
     } catch (err) {
       setError(err instanceof Error ? err.message : C.failed);
@@ -113,6 +167,7 @@ export function ImageCropperModal({
     }
   }
 
+  const busy = applying || rotating;
   const pct = (v: number) => `${(v * 100).toFixed(3)}%`;
 
   return (
@@ -126,7 +181,7 @@ export function ImageCropperModal({
       <div className="flex items-center justify-between gap-2 px-4 py-3">
         <button
           type="button"
-          disabled={applying}
+          disabled={busy}
           onClick={onCancel}
           className="min-h-10 rounded-lg px-2 text-sm text-white/80 active:text-white disabled:opacity-40"
         >
@@ -135,7 +190,7 @@ export function ImageCropperModal({
         <p className="text-sm font-semibold">{C.title}</p>
         <button
           type="button"
-          disabled={applying}
+          disabled={busy}
           onClick={handleApply}
           className="min-h-10 rounded-xl bg-white px-3.5 text-sm font-semibold text-black active:opacity-80 disabled:opacity-40"
         >
@@ -143,19 +198,27 @@ export function ImageCropperModal({
         </button>
       </div>
 
-      {/* Quick full-body presets */}
-      <div className="flex justify-center gap-2 px-4 pb-3">
+      {/* Quick full-body presets + 90° rotate */}
+      <div className="flex flex-wrap items-center justify-center gap-2 px-4 pb-3">
         {PRESETS.map((p) => (
           <button
             key={p.key}
             type="button"
-            disabled={applying}
+            disabled={busy}
             onClick={() => setRect(p.rect)}
-            className="min-h-9 rounded-full border border-white/25 bg-white/10 px-3 text-xs font-medium text-white active:bg-white/20"
+            className="min-h-9 rounded-full border border-white/25 bg-white/10 px-3 text-xs font-medium text-white active:bg-white/20 disabled:opacity-40"
           >
             {C.presets[p.key]}
           </button>
         ))}
+        <button
+          type="button"
+          disabled={busy}
+          onClick={handleRotate}
+          className="min-h-9 rounded-full border border-white/35 bg-white/15 px-3 text-xs font-semibold text-white active:bg-white/25 disabled:opacity-40"
+        >
+          ↻ {C.rotate}
+        </button>
       </div>
 
       {/* Interactive crop stage */}
@@ -163,7 +226,7 @@ export function ImageCropperModal({
         <div ref={stageRef} className="relative inline-block touch-none select-none">
           {/* eslint-disable-next-line @next/next/no-img-element -- interactive crop preview */}
           <img
-            src={src}
+            src={previewUrl}
             alt=""
             draggable={false}
             className="pointer-events-none block max-h-[60dvh] max-w-[90vw] select-none"
