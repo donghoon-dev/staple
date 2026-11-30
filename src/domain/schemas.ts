@@ -39,6 +39,8 @@ export const LifestyleSchema = z.enum([
 ]);
 export const PurchaseVerdictSchema = z.enum(["strong_buy", "conditional_buy", "pass"]);
 export const FinalActionSchema = z.enum(["bought", "skipped", "undecided"]);
+export const OutfitOccasionSchema = z.enum(["daily", "work", "weekend", "smart"]);
+export const OutfitSourceSchema = z.enum(["manual", "ai"]);
 
 // ───────────── F1 · Profile & Personal Matrix Overlay (v0.7.0) ─────────────
 export const CustomEssentialSlotSchema = z.object({
@@ -200,6 +202,44 @@ export const MatrixProposalSchema = z.object({
   addCustom: z.array(MatrixCustomProposalSchema).max(5).default([]),
 });
 
+// ───────────── F6 · Saved Outfits & AI Look Suggestions (v0.9.0) ─────────────
+export const OutfitInputSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  garmentIds: z.array(z.uuid()).min(1).max(8),
+  seasons: z.array(SeasonSchema).min(1).max(4),
+  occasion: OutfitOccasionSchema.default("daily"),
+  memo: z.string().trim().max(500).nullable().optional(),
+  source: OutfitSourceSchema.default("manual"),
+});
+
+export const OutfitSchema = z.object({
+  id: z.uuid(),
+  userId: z.uuid(),
+  name: z.string().min(1).max(80),
+  garmentIds: z.array(z.uuid()).min(1).max(8),
+  seasons: z.array(SeasonSchema).min(1).max(4),
+  occasion: OutfitOccasionSchema,
+  memo: z.string().max(500).nullable(),
+  source: OutfitSourceSchema,
+  createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
+});
+
+export const OutfitSuggestionSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  garmentIds: z.array(z.uuid()).min(2).max(6),
+  occasion: OutfitOccasionSchema,
+  seasons: z.array(SeasonSchema).min(1).max(4),
+  reason: z.string().trim().min(1).max(300),
+  stylingTip: z.string().trim().min(1).max(200),
+  missingHint: z.string().trim().max(200).nullable().optional(),
+});
+
+export const OutfitSuggestionPlanSchema = z.object({
+  summary: z.string().trim().min(1).max(400),
+  outfits: z.array(OutfitSuggestionSchema).min(1).max(4),
+});
+
 // ───────────── Types ─────────────
 export type Gender = z.infer<typeof GenderSchema>;
 export type SlotId = z.infer<typeof EssentialSlotIdSchema>;
@@ -225,3 +265,9 @@ export type PurchaseAnalysis = z.infer<typeof PurchaseAnalysisSchema>;
 export type PurchaseCheck = z.infer<typeof PurchaseCheckSchema>;
 export type RecommendationItem = z.infer<typeof RecommendationItemSchema>;
 export type RecommendationPlan = z.infer<typeof RecommendationPlanSchema>;
+export type OutfitOccasion = z.infer<typeof OutfitOccasionSchema>;
+export type OutfitSource = z.infer<typeof OutfitSourceSchema>;
+export type OutfitInput = z.infer<typeof OutfitInputSchema>;
+export type Outfit = z.infer<typeof OutfitSchema>;
+export type OutfitSuggestion = z.infer<typeof OutfitSuggestionSchema>;
+export type OutfitSuggestionPlan = z.infer<typeof OutfitSuggestionPlanSchema>;

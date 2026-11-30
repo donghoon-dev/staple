@@ -16,6 +16,26 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.9.0",
+    date: "2026-11-30",
+    title: "Saved looks & AI outfit suggestions",
+    items: [
+      "Added a Looks tab inside Closet so you can assemble and save go-to outfits from your existing pieces in a clean vertical flat-lay board (tops, bottoms, footwear, with outerwear and accessories neatly beside them).",
+      "Added a quick 'Pick a look' selector for effortless mornings, Large / Grid views, and season & occasion filters (Daily, Work, Weekend, Smart).",
+      "Added AI look suggestions tailored to your body profile and real closet — optionally anchored to any garment (including straight from a garment's detail screen) — with one-tap Save to looks.",
+      "Refined Korean copy across the app to a calmer, more consistent editorial tone.",
+    ],
+    ko: {
+      title: "내 룩북 & AI 룩 제안",
+      items: [
+        "옷장 안에 '룩' 탭을 추가해 가진 옷으로 자주 입는 조합을 직접 저장하고, 상의·하의·신발 세로 플랫레이(아우터·액세서리는 옆 열 자동 배치)로 한눈에 볼 수 있어요.",
+        "고민 없이 바로 착장을 고를 수 있는 '한 벌 고르기', 크게/모아보기 전환, 계절·상황(데일리·출근·주말·약속) 필터를 추가했어요.",
+        "내 체형과 보유 옷장으로 조합을 제안하는 'AI 룩 제안'과 특정 옷을 꼭 포함한 룩 추천(옷 상세 화면 바로가기 포함), 원탭 '내 룩에 저장'을 지원해요.",
+        "'살까 말까'를 '구매 판단'으로 정리하는 등 전반적인 한국어 문구를 더 단정하고 세련된 톤으로 다듬었어요.",
+      ],
+    },
+  },
+  {
     version: "0.8.0",
     date: "2026-11-30",
     title: "In-app account deletion & offline shell",

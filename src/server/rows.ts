@@ -9,6 +9,8 @@ import {
   GarmentLabelSchema,
   GarmentSchema,
   MatrixOverlaySchema,
+  OutfitInputSchema,
+  OutfitSchema,
   ProfileInputSchema,
   ProfileSchema,
   PurchaseAnalysisSchema,
@@ -16,6 +18,8 @@ import {
   type Garment,
   type GarmentLabel,
   type MatrixOverlay,
+  type Outfit,
+  type OutfitInput,
   type Profile,
   type ProfileInput,
   type PurchaseAnalysis,
@@ -307,5 +311,57 @@ export function purchaseCheckToRow(
     overlapping_garment_ids: a.overlaps.map((o) => o.garmentId),
     analysis_json: a,
     final_action: "undecided" as const,
+  };
+}
+
+// ───────────── Saved outfits (v0.9.0) ─────────────
+export interface OutfitRow {
+  id: string;
+  user_id: string;
+  name: string;
+  garment_ids: string[];
+  seasons: string[];
+  occasion: string;
+  memo: string | null;
+  source: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export function outfitFromRow(row: OutfitRow): Outfit {
+  return OutfitSchema.parse({
+    id: row.id,
+    userId: row.user_id,
+    name: row.name,
+    garmentIds: row.garment_ids,
+    seasons: row.seasons,
+    occasion: row.occasion,
+    memo: row.memo,
+    source: row.source,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  });
+}
+
+export function outfitUpdateToRow(input: OutfitInput, now: Date) {
+  const o = OutfitInputSchema.parse(input);
+  const garmentIds = [...new Set(o.garmentIds)];
+  return {
+    name: o.name.trim(),
+    garment_ids: garmentIds,
+    seasons: o.seasons,
+    occasion: o.occasion,
+    memo: o.memo?.trim().slice(0, 500) || null,
+    updated_at: now.toISOString(),
+  };
+}
+
+export function outfitToRow(ids: { id: string; userId: string }, input: OutfitInput, now: Date) {
+  const o = OutfitInputSchema.parse(input);
+  return {
+    id: ids.id,
+    user_id: ids.userId,
+    source: o.source,
+    ...outfitUpdateToRow(o, now),
   };
 }

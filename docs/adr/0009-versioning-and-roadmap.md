@@ -34,7 +34,8 @@ Staple is now deployed and used on a phone, and features will land one at a time
 | **0.6.0** (shipped 2026-11-30) | Personalized recommendations on Gap & Guide: prioritized next buys (rules) + body-tailored fabric/fit/color specs & closet pairings (AI) → linked to `/check` | [ADR 0014](0014-recommendations-and-personal-matrix.md) |
 | **0.7.0** (shipped 2026-11-30) | Personal Essentials Matrix: hide/promote standard slots, add custom `U-<id>` slots via overlay, plus structured AI adjustment proposals | [ADR 0014](0014-recommendations-and-personal-matrix.md) |
 | **0.8.0** (shipped 2026-11-30) | In-app account & data deletion (`delete_my_account` RPC + storage cleanup), minimal offline PWA shell (`/sw.js`, `/offline.html`), Gemini token usage server logging | [ADR 0015](0015-in-app-account-deletion-and-offline-shell.md) |
-| **1.0.0** | The daily loop (add → closet → gaps/recommendations → buy or pass) is verified on a real phone: paid Gemini tier, acceptable latency, prompt quality tuned on real photos | — |
+| **0.9.0** (shipped 2026-11-30) | Saved go-to outfits (`outfits` table + vertical flat-lay board + quick pick), AI look suggestions with anchor garment & one-tap save, refined editorial Korean copy | [ADR 0016](0016-saved-outfits-and-ai-look-director.md) |
+| **1.0.0** | The daily loop (add → closet/looks → gaps/recommendations → buy or pass) is verified on a real phone: paid Gemini tier, acceptable latency, prompt quality tuned on real photos | — |
 | **Post-1.0** | Matrix preset sharing & import (reusing 0.7.0 overlay schema), optional Google Drive backup/export ([ADR 0013](0013-keep-supabase-primary-defer-drive-backup.md)) | [ADR 0013](0013-keep-supabase-primary-defer-drive-backup.md), [ADR 0014](0014-recommendations-and-personal-matrix.md) |
 
 ## Consequences

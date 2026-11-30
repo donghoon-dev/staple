@@ -2,6 +2,15 @@
 
 User-facing release notes. The in-app copy lives in `src/data/changelog.ts` and must match this file and `package.json` (`npm test` checks it). Versioning rules: [ADR 0009](docs/adr/0009-versioning-and-roadmap.md).
 
+## v0.9.0 (2026-11-30)
+
+Saved looks & AI outfit suggestions.
+
+- Added a Looks tab inside Closet so you can assemble and save go-to outfits from your existing pieces in a clean vertical flat-lay board (tops, bottoms, footwear, with outerwear and accessories neatly beside them).
+- Added a quick 'Pick a look' selector for effortless mornings, Large / Grid views, and season & occasion filters (Daily, Work, Weekend, Smart).
+- Added AI look suggestions tailored to your body profile and real closet — optionally anchored to any garment (including straight from a garment's detail screen) — with one-tap Save to looks.
+- Refined Korean copy across the app to a calmer, more consistent editorial tone.
+
 ## v0.8.0 (2026-11-30)
 
 In-app account deletion & offline shell.

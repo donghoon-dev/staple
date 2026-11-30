@@ -1,16 +1,18 @@
 import "server-only";
 import { cache } from "react";
-import type { Garment, Profile, PurchaseCheck } from "@/domain/schemas";
+import type { Garment, Outfit, Profile, PurchaseCheck } from "@/domain/schemas";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "./auth";
 import {
   draftFromRow,
   garmentFromRow,
+  outfitFromRow,
   profileFromRow,
   purchaseCheckFromRow,
   type DraftRow,
   type GarmentDraft,
   type GarmentRow,
+  type OutfitRow,
   type ProfileRow,
   type PurchaseCheckRow,
 } from "./rows";
@@ -85,6 +87,18 @@ export async function getPurchaseCheck(id: string): Promise<PurchaseCheck | null
   if (error) throw new Error(`purchase_checks: ${error.message}`);
   return data ? purchaseCheckFromRow(data as PurchaseCheckRow) : null;
 }
+
+/** Saved outfits, newest first. */
+export const listOutfits = cache(async (): Promise<Outfit[]> => {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("outfits")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(`outfits: ${error.message}`);
+  return (data as OutfitRow[]).map(outfitFromRow);
+});
 
 /** Short-lived URLs for private photos, keyed by image path. */
 export async function signImageUrls(paths: string[]): Promise<Record<string, string>> {

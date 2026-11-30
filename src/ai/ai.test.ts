@@ -4,9 +4,11 @@ import { MockProvider } from "./mock";
 import {
   garmentLabelJsonSchema,
   matrixProposalJsonSchema,
+  outfitSuggestionPlanJsonSchema,
   parseGarmentLabel,
   parseMatrixProposal,
   parseModelJson,
+  parseOutfitSuggestionPlan,
   parsePurchaseAnalysis,
   parseRecommendationPlan,
   recommendationPlanJsonSchema,
@@ -17,6 +19,7 @@ import {
   matrixDigest,
   proposeMatrixOverlayPrompt,
   recommendEssentialsPrompt,
+  suggestOutfitsPrompt,
 } from "./prompts";
 import { AIError } from "./provider";
 import { toClosetSnapshot } from "./snapshot";
@@ -364,5 +367,66 @@ describe("MockProvider", () => {
     });
     expect(proposal.hide.some((h) => h.slotId === "M-OUT-01")).toBe(true);
     expect(proposal.addCustom.length).toBeGreaterThan(0);
+  });
+
+  it("suggests outfits from real closet items, honors anchor garment, and strips hallucinated IDs", async () => {
+    const p = new MockProvider();
+    const closet = toClosetSnapshot([
+      garment({ id: ID_A, title: "네이비 울 코트", categoryMajor: "outerwear" }),
+      garment({
+        id: ID_B,
+        title: "차콜 울 슬랙스",
+        categoryMajor: "bottoms",
+        categoryMinor: "trousers",
+        essentialSlotId: "M-BOT-02",
+        colors: { primary: "charcoal", secondary: [], tone: "dark_neutral" },
+      }),
+    ]);
+
+    const prompt = suggestOutfitsPrompt({
+      profile: { gender: "male", heightCm: 178, weightKg: 72, bodyTraits: {}, lifestyle: "smart_casual" },
+      closet,
+      season: "fall",
+      occasion: "work",
+      anchorGarmentId: ID_A,
+      locale: "ko",
+    });
+    expect(prompt.system).toContain(ID_A);
+    expect(prompt.system).toContain("editorial Korean");
+
+    const plan = await p.suggestOutfits({
+      profile: { gender: "male", heightCm: 178, weightKg: 72, bodyTraits: {}, lifestyle: "smart_casual" },
+      closet,
+      season: "fall",
+      occasion: "work",
+      anchorGarmentId: ID_A,
+      locale: "ko",
+    });
+    expect(plan.outfits.length).toBeGreaterThan(0);
+    expect(plan.outfits[0]?.garmentIds).toContain(ID_A);
+
+    const parsed = parseOutfitSuggestionPlan(
+      JSON.stringify({
+        summary: "Clean looks",
+        outfits: [
+          {
+            name: "Look 1",
+            garmentIds: [ID_B, "99999999-9999-4999-8999-999999999999", ID_B],
+            occasion: "work",
+            seasons: ["fall"],
+            reason: "Balanced tone.",
+            stylingTip: "Keep hem clean.",
+            missingHint: null,
+          },
+        ],
+      }),
+      new Set([ID_A, ID_B]),
+      ID_A,
+    );
+    expect(parsed.outfits[0]?.garmentIds).toEqual([ID_A, ID_B]);
+
+    const schemaJson = JSON.stringify(outfitSuggestionPlanJsonSchema([ID_A, ID_B]));
+    expect(schemaJson).toContain(ID_A);
+    expect(schemaJson).not.toContain("$schema");
   });
 });

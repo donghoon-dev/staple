@@ -9,7 +9,7 @@ import {
   resolveAllMatrixSlots,
   resolveEffectiveMatrix,
 } from "@/domain/matrix";
-import type { Gender, MatrixOverlay, SlotId } from "@/domain/schemas";
+import type { Gender, MatrixOverlay, OutfitOccasion, SlotId } from "@/domain/schemas";
 import type { Locale } from "@/i18n/locales";
 import type { ClosetSnapshot, ProfileSnapshot } from "./snapshot";
 
@@ -201,5 +201,48 @@ Closet JSON (${closet.length} active items):
 ${JSON.stringify(closet)}${matrixProposalLanguageRule(locale)}`;
 
   const user = `Owner's customization request: "${request.trim()}"`;
+  return { system, user };
+}
+
+function outfitLanguageRule(locale: Locale = "en"): string {
+  if (locale !== "ko") return "";
+  return `\nOutput language: Korean. Write summary, each outfit's name, reason, stylingTip, and missingHint in natural, calm editorial Korean (concise and polite, no emojis). Keep occasion, seasons, and garmentIds as exact English enums / UUIDs from the closet JSON.`;
+}
+
+export function suggestOutfitsPrompt(params: {
+  profile: ProfileSnapshot;
+  closet: ClosetSnapshot;
+  season: Season;
+  occasion: OutfitOccasion;
+  anchorGarmentId?: string;
+  locale?: Locale;
+}) {
+  const { profile, closet, season, occasion, anchorGarmentId, locale } = params;
+  const anchorItem = anchorGarmentId ? closet.find((g) => g.id === anchorGarmentId) : undefined;
+  const anchorRule = anchorItem
+    ? `\nAnchor garment requirement: EVERY outfit MUST include garment ID "${anchorItem.id}" (${anchorItem.title}). Build distinct combinations around it.`
+    : "";
+
+  const system = `${SYSTEM_CORE}
+
+Task: assemble 2 to 3 complete, wearable outfit combinations using ONLY real garments from the owner's closet JSON for the requested season (${season}) and occasion (${occasion}).
+Rules:
+1. Reference ONLY exact UUIDs present in the closet JSON inside "garmentIds". Never invent IDs or repeat the same ID within an outfit.
+2. Each outfit must be coherent in silhouette, color harmony, fabric weight, and seasonality:
+   - Aim for top + bottom (or skirt/dress) + footwear when available, plus outerwear for cooler seasons and optional accessories.
+   - Do not combine two items that conflict in the same body slot unless intentional layering (e.g. shirt + knit/outerwear).
+3. Tailor proportion advice in "reason" and "stylingTip" to the owner's height, weight, body traits, lifestyle, and avoid notes.
+4. Keep each outfit distinct (vary tops, bottoms, outerwear, or color mood).
+5. "missingHint": optional 1-sentence note ONLY if the closet clearly lacks a staple that would elevate the look (otherwise null).${anchorRule}
+
+Owner profile JSON:
+${JSON.stringify(profile)}
+
+Closet JSON (${closet.length} active items):
+${JSON.stringify(closet)}${outfitLanguageRule(locale)}`;
+
+  const user = anchorItem
+    ? `Suggest ${season} ${occasion} outfits built around "${anchorItem.title}" (${anchorItem.id}).`
+    : `Suggest ${season} ${occasion} outfits from my closet.`;
   return { system, user };
 }

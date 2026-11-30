@@ -8,6 +8,9 @@ import {
   garmentToRow,
   garmentUpdateToRow,
   matrixOverlayToRowPatch,
+  outfitFromRow,
+  outfitToRow,
+  outfitUpdateToRow,
   profileFromRow,
   profileToRow,
   purchaseCheckFromRow,
@@ -259,5 +262,50 @@ describe("purchase check rows", () => {
     expect(() =>
       purchaseCheckFromRow({ ...row, final_action: "returned", created_at: "2026-11-30T01:00:00+00:00" }),
     ).toThrow();
+  });
+});
+
+describe("outfit rows", () => {
+  const OUTFIT_ID = "44444444-4444-4444-8444-444444444444";
+  const GID_2 = "55555555-5555-4555-8555-555555555555";
+
+  it("round-trips a saved outfit through a DB row and deduplicates garment IDs", () => {
+    const now = new Date("2026-11-30T05:00:00Z");
+    const row = outfitToRow(
+      { id: OUTFIT_ID, userId: USER },
+      {
+        name: "  Clean Office Look ",
+        garmentIds: [GID, GID_2, GID],
+        seasons: ["spring", "fall"],
+        occasion: "work",
+        memo: "  Front tuck shirt ",
+        source: "ai",
+      },
+      now,
+    );
+    expect(row.name).toBe("Clean Office Look");
+    expect(row.garment_ids).toEqual([GID, GID_2]);
+    expect(row.memo).toBe("Front tuck shirt");
+    expect(row.source).toBe("ai");
+
+    const outfit = outfitFromRow({ ...row, created_at: "2026-11-30T05:00:00+00:00" });
+    expect(outfit.id).toBe(OUTFIT_ID);
+    expect(outfit.garmentIds).toEqual([GID, GID_2]);
+    expect(outfit.occasion).toBe("work");
+
+    const patch = outfitUpdateToRow(
+      {
+        name: "Updated Look",
+        garmentIds: [GID],
+        seasons: ["winter"],
+        occasion: "daily",
+        memo: "",
+        source: "manual",
+      },
+      now,
+    );
+    expect(patch).not.toHaveProperty("id");
+    expect(patch).not.toHaveProperty("source");
+    expect(patch.memo).toBeNull();
   });
 });

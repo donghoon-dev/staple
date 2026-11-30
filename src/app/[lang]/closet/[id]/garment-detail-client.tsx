@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { GarmentMetaFields } from "@/components/garment-meta-fields";
 import { ImageCropperModal } from "@/components/image-cropper";
@@ -230,6 +231,13 @@ export function GarmentDetailClient({
           </dl>
 
           {garment.memo && <p className="rounded-2xl bg-surface px-4 py-3 text-sm text-muted">{garment.memo}</p>}
+
+          <Link
+            href={`/closet?tab=looks&ai=1&anchor=${encodeURIComponent(garment.id)}`}
+            className="flex min-h-12 w-full items-center justify-center rounded-xl border border-border bg-surface text-sm font-semibold active:opacity-80"
+          >
+            {t.garment.buildLookCta}
+          </Link>
 
           <DeleteGarment id={garment.id} />
         </>

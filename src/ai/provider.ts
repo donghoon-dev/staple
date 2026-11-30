@@ -10,6 +10,8 @@ import type {
   Gender,
   MatrixOverlay,
   MatrixProposal,
+  OutfitOccasion,
+  OutfitSuggestionPlan,
   PurchaseAnalysis,
   RecommendationPlan,
   SlotId,
@@ -71,6 +73,16 @@ export interface ProposeMatrixInput {
   locale?: Locale;
 }
 
+export interface SuggestOutfitsInput {
+  profile: ProfileSnapshot;
+  closet: ClosetSnapshot;
+  season: Season;
+  occasion: OutfitOccasion;
+  /** Optional garment UUID from the closet that every suggested outfit must include. */
+  anchorGarmentId?: string;
+  locale?: Locale;
+}
+
 export interface WardrobeAIProvider {
   /** Stable adapter name shown in UI/logs, e.g. `gemini:gemini-3.8-flash` or `mock`. */
   readonly name: string;
@@ -78,6 +90,7 @@ export interface WardrobeAIProvider {
   analyzePurchase(input: AnalyzePurchaseInput): Promise<PurchaseAnalysis>;
   recommendEssentials(input: RecommendEssentialsInput): Promise<RecommendationPlan>;
   proposeMatrixOverlay(input: ProposeMatrixInput): Promise<MatrixProposal>;
+  suggestOutfits(input: SuggestOutfitsInput): Promise<OutfitSuggestionPlan>;
 }
 
 export type AIErrorCode = "config" | "upstream" | "invalid_output" | "invalid_input";

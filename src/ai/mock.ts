@@ -8,10 +8,12 @@ import { effectiveSlotText, findEffectiveSlot, normalizeMatrixOverlay } from "@/
 import {
   GarmentLabelSchema,
   MatrixProposalSchema,
+  OutfitSuggestionPlanSchema,
   PurchaseAnalysisSchema,
   RecommendationPlanSchema,
   type GarmentLabel,
   type MatrixProposal,
+  type OutfitSuggestionPlan,
 } from "@/domain/schemas";
 import { normalizeLabel } from "./output";
 import type {
@@ -19,6 +21,7 @@ import type {
   LabelGarmentInput,
   ProposeMatrixInput,
   RecommendEssentialsInput,
+  SuggestOutfitsInput,
   WardrobeAIProvider,
 } from "./provider";
 
@@ -258,6 +261,93 @@ export class MockProvider implements WardrobeAIProvider {
       hide,
       promote,
       addCustom,
+    });
+  }
+
+  async suggestOutfits({
+    profile,
+    closet,
+    season,
+    occasion,
+    anchorGarmentId,
+    locale = "en",
+  }: SuggestOutfitsInput): Promise<OutfitSuggestionPlan> {
+    const ko = locale === "ko";
+    const byCat = (cat: string) => closet.filter((g) => g.cat === cat);
+    const tops = byCat("tops");
+    const bottoms = [...byCat("bottoms"), ...byCat("skirts_dresses")];
+    const outerwear = byCat("outerwear");
+    const footwear = byCat("footwear");
+    const accessories = byCat("accessories");
+    const anchor = anchorGarmentId ? closet.find((g) => g.id === anchorGarmentId) : undefined;
+
+    const buildCombo = (variant: number): string[] => {
+      const ids: string[] = [];
+      const add = (id?: string) => {
+        if (id && !ids.includes(id)) ids.push(id);
+      };
+      if (anchor) add(anchor.id);
+      if (outerwear.length > 0 && (season !== "summer" || variant === 1)) {
+        add(outerwear[variant % outerwear.length]?.id);
+      }
+      add(tops[variant % Math.max(1, tops.length)]?.id);
+      add(bottoms[variant % Math.max(1, bottoms.length)]?.id);
+      add(footwear[variant % Math.max(1, footwear.length)]?.id);
+      if (accessories.length > 0 && variant === 0) {
+        add(accessories[0]?.id);
+      }
+      for (const g of closet) {
+        if (ids.length >= 2) break;
+        add(g.id);
+      }
+      return ids.slice(0, 6);
+    };
+
+    const combos: string[][] = [];
+    const seen = new Set<string>();
+    for (let v = 0; v < 3; v++) {
+      const c = buildCombo(v);
+      if (c.length < 2) continue;
+      const key = [...c].sort().join(",");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      combos.push(c);
+    }
+
+    const outfits = combos.map((garmentIds, idx) => ({
+      name: ko
+        ? idx === 0
+          ? "톤온톤 단정 데일리 조합"
+          : idx === 1
+            ? "밸런스 미니멀 레이어드 조합"
+            : "깔끔한 기본템 조합"
+        : idx === 0
+          ? "Balanced Neutral Everyday Look"
+          : idx === 1
+            ? "Layered Minimalist Look"
+            : "Clean Staple Pairing",
+      garmentIds,
+      occasion,
+      seasons: [season],
+      reason: ko
+        ? `${profile.heightCm}cm / ${profile.weightKg}kg 체형 비율을 고려해 기본 톤 밸런스로 정리한 목업 조합이에요.`
+        : `Mock outfit pairing balanced for ${profile.heightCm}cm / ${profile.weightKg}kg proportions and tonal harmony.`,
+      stylingTip: ko
+        ? "상의 밑단을 가볍게 정리하면 하체 비율이 더 단정하게 떨어져요."
+        : "Keep the top hem clean at the waist to lengthen the leg line.",
+      missingHint:
+        footwear.length === 0
+          ? ko
+            ? "신발을 등록하면 머리부터 발끝까지 완성된 룩으로 제안해 드릴 수 있어요."
+            : "Add footwear to your closet for head-to-toe look suggestions."
+          : null,
+    }));
+
+    return OutfitSuggestionPlanSchema.parse({
+      summary: ko
+        ? "목업 조합 제안이에요 — GEMINI_API_KEY를 설정하면 보유 옷장과 체형에 맞춘 실제 룩을 제안해 드려요."
+        : "Mock outfit suggestions — set GEMINI_API_KEY for tailored combinations from your real closet.",
+      outfits,
     });
   }
 }

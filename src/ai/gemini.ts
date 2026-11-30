@@ -8,8 +8,10 @@ import type { Gender, SlotId } from "@/domain/schemas";
 import {
   garmentLabelJsonSchema,
   matrixProposalJsonSchema,
+  outfitSuggestionPlanJsonSchema,
   parseGarmentLabel,
   parseMatrixProposal,
+  parseOutfitSuggestionPlan,
   parsePurchaseAnalysis,
   parseRecommendationPlan,
   purchaseAnalysisJsonSchema,
@@ -20,6 +22,7 @@ import {
   labelGarmentPrompt,
   proposeMatrixOverlayPrompt,
   recommendEssentialsPrompt,
+  suggestOutfitsPrompt,
 } from "./prompts";
 import {
   AIError,
@@ -28,6 +31,7 @@ import {
   type LabelGarmentInput,
   type ProposeMatrixInput,
   type RecommendEssentialsInput,
+  type SuggestOutfitsInput,
   type WardrobeAIProvider,
 } from "./provider";
 
@@ -122,6 +126,30 @@ export class GeminiProvider implements WardrobeAIProvider {
     });
     const text = await this.generate(system, user, undefined, matrixProposalJsonSchema(gender, overlay));
     return parseMatrixProposal(text, gender, overlay);
+  }
+
+  async suggestOutfits({
+    profile,
+    closet,
+    season,
+    occasion,
+    anchorGarmentId,
+    locale,
+  }: SuggestOutfitsInput) {
+    if (closet.length < 2) {
+      throw new AIError("invalid_input", "Add at least two garments to suggest outfits");
+    }
+    const closetIds = closet.map((g) => g.id);
+    const { system, user } = suggestOutfitsPrompt({
+      profile,
+      closet,
+      season,
+      occasion,
+      anchorGarmentId,
+      locale,
+    });
+    const text = await this.generate(system, user, undefined, outfitSuggestionPlanJsonSchema(closetIds));
+    return parseOutfitSuggestionPlan(text, new Set(closetIds), anchorGarmentId);
   }
 
   private async generate(

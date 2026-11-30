@@ -9,6 +9,8 @@ import {
   categoryHasFitAndWeight,
   GarmentLabelSchema,
   MatrixProposalSchema,
+  OutfitSuggestionPlanSchema,
+  OutfitSuggestionSchema,
   PurchaseAnalysisSchema,
   RecommendationItemSchema,
   RecommendationPlanSchema,
@@ -17,6 +19,7 @@ import {
   type Gender,
   type MatrixOverlay,
   type MatrixProposal,
+  type OutfitSuggestionPlan,
   type PurchaseAnalysis,
   type RecommendationPlan,
   type SlotId,
@@ -239,6 +242,58 @@ export function matrixProposalJsonSchema(
       promote: z
         .array(z.object({ slotId: promoteSlotSchema, reason: z.string().min(1).max(200) }))
         .max(promotable.length > 0 ? 6 : 0),
+    }),
+  );
+}
+
+/** Validate AI outfit suggestions, keeping only real closet garment IDs (deduped) and honoring any anchor garment. */
+export function parseOutfitSuggestionPlan(
+  text: string,
+  closetIds: ReadonlySet<string>,
+  anchorGarmentId?: string,
+): OutfitSuggestionPlan {
+  const raw = parseModelJson(text, OutfitSuggestionPlanSchema);
+  const validAnchor = anchorGarmentId && closetIds.has(anchorGarmentId) ? anchorGarmentId : undefined;
+  const outfits = [];
+  const seenCombos = new Set<string>();
+
+  for (const o of raw.outfits) {
+    const deduped = [...new Set(o.garmentIds.filter((id) => closetIds.has(id)))];
+    if (validAnchor && !deduped.includes(validAnchor)) {
+      deduped.unshift(validAnchor);
+    }
+    const trimmed = deduped.slice(0, 6);
+    if (trimmed.length < 2) continue;
+
+    const comboKey = [...trimmed].sort().join(",");
+    if (seenCombos.has(comboKey)) continue;
+    seenCombos.add(comboKey);
+
+    outfits.push({
+      ...o,
+      garmentIds: trimmed,
+      missingHint: o.missingHint?.trim() || null,
+    });
+  }
+
+  if (outfits.length === 0) {
+    throw new AIError("invalid_output", "Model returned no valid closet outfit combinations");
+  }
+
+  return { summary: raw.summary, outfits };
+}
+
+export function outfitSuggestionPlanJsonSchema(
+  closetIds: readonly string[],
+): Record<string, unknown> {
+  const idSchema =
+    closetIds.length > 0 ? z.enum(closetIds as [string, ...string[]]) : z.uuid();
+  const suggestionSchema = OutfitSuggestionSchema.extend({
+    garmentIds: z.array(idSchema).min(2).max(6),
+  });
+  return toProviderJsonSchema(
+    OutfitSuggestionPlanSchema.extend({
+      outfits: z.array(suggestionSchema).min(1).max(4),
     }),
   );
 }
