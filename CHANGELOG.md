@@ -2,6 +2,15 @@
 
 User-facing release notes. The in-app copy lives in `src/data/changelog.ts` and must match this file and `package.json` (`npm test` checks it). Versioning rules: [ADR 0009](docs/adr/0009-versioning-and-roadmap.md).
 
+## v0.7.4 (2026-11-30)
+
+Speed & reliability polish.
+
+- Pinned Vercel server functions to Seoul (icn1) to sit right next to Supabase and cut cross-region latency on every tab and action.
+- Eliminated redundant background draft checks and double Closet refreshes on tab switches, added automatic recovery + failure notices for stalled AI labels, and uploaded up to 3 photos in parallel on Add.
+- Fixed profile form fields snapping back after saving, kept all tabs fresh after garment/profile changes, optimized Buy or Pass image loading, and preserved the original photo when re-cropping on Buy or Pass.
+- Improved mobile polish: cached rotated/cropped images (with iOS Safari CORS cache safety), cleaner Korean line wrapping (keep-all), larger language toggle tap targets, and proper back navigation on Privacy & What's new.
+
 ## v0.7.3 (2026-11-30)
 
 Cleaner Gap & Guide layout.

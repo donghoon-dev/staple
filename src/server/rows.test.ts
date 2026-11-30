@@ -12,6 +12,8 @@ import {
   profileToRow,
   purchaseCheckFromRow,
   purchaseCheckToRow,
+  STALE_LABELING_MS,
+  summarizeDraftStatus,
 } from "./rows";
 
 const USER = "11111111-1111-4111-8111-111111111111";
@@ -193,6 +195,35 @@ describe("draft rows", () => {
 
   it("rejects unknown statuses", () => {
     expect(() => draftFromRow({ ...base, status: "done", label: null })).toThrow();
+  });
+
+  it("summarizes draft counts and triggers recovery for queued or stale labeling rows", () => {
+    const now = Date.parse("2026-11-30T10:10:00Z");
+    const freshStart = new Date(now - 30_000).toISOString();
+    const staleStart = new Date(now - STALE_LABELING_MS - 5_000).toISOString();
+
+    const activeFresh = summarizeDraftStatus(
+      [
+        { id: "a", status: "labeling", started_at: freshStart },
+        { id: "b", status: "ready", started_at: freshStart },
+        { id: "c", status: "failed", started_at: freshStart },
+      ],
+      now,
+    );
+    expect(activeFresh.summary).toEqual({
+      queued: 0,
+      labeling: 1,
+      failed: 1,
+      readyIds: ["b"],
+      failedIds: ["c"],
+    });
+    expect(activeFresh.needsKick).toBe(false);
+
+    const staleOnly = summarizeDraftStatus([{ id: "a", status: "labeling", started_at: staleStart }], now);
+    expect(staleOnly.needsKick).toBe(true);
+
+    const queuedIdle = summarizeDraftStatus([{ id: "a", status: "queued", started_at: null }], now);
+    expect(queuedIdle.needsKick).toBe(true);
   });
 });
 

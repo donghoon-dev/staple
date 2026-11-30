@@ -8,7 +8,8 @@ import { useT } from "@/i18n/client";
  * Mobile-first photo input.
  * - "Take photo" uses `capture="environment"` to open the rear camera directly.
  * - "Choose from library" omits `capture` so screenshots / saved shop images work.
- * - When `enableCrop` is true, lets the user crop the selected photo before submitting.
+ * - When `enableCrop` is true, lets the user crop/rotate the photo while preserving the original
+ *   uncropped file so re-cropping always starts from the full frame.
  */
 export function PhotoCapture({
   onChange,
@@ -22,27 +23,35 @@ export function PhotoCapture({
   const t = useT();
   const cameraId = useId();
   const libraryId = useId();
-  const [sourceFile, setSourceFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [originalFile, setOriginalFile] = useState<File | null>(null);
+  const [originalUrl, setOriginalUrl] = useState<string | null>(null);
+  const [croppedUrl, setCroppedUrl] = useState<string | null>(null);
   const [cropping, setCropping] = useState(false);
 
-  // Revoke the current blob URL when it is replaced or on unmount.
+  // Revoke object URLs when replaced or on unmount.
   useEffect(() => {
-    if (!previewUrl) return;
-    return () => URL.revokeObjectURL(previewUrl);
-  }, [previewUrl]);
+    if (!originalUrl) return;
+    return () => URL.revokeObjectURL(originalUrl);
+  }, [originalUrl]);
+
+  useEffect(() => {
+    if (!croppedUrl) return;
+    return () => URL.revokeObjectURL(croppedUrl);
+  }, [croppedUrl]);
+
+  const previewUrl = croppedUrl ?? originalUrl;
 
   function handleFiles(files: FileList | null) {
     const next = files?.[0] ?? null;
-    setSourceFile(next);
-    setPreviewUrl(next ? URL.createObjectURL(next) : null);
+    setOriginalFile(next);
+    setOriginalUrl(next ? URL.createObjectURL(next) : null);
+    setCroppedUrl(null);
     onChange?.(next);
   }
 
   function handleCropped(blob: Blob) {
     const croppedFile = new File([blob], "cropped.jpg", { type: blob.type || "image/jpeg" });
-    setSourceFile(croppedFile);
-    setPreviewUrl(URL.createObjectURL(croppedFile));
+    setCroppedUrl(URL.createObjectURL(croppedFile));
     setCropping(false);
     onChange?.(croppedFile);
   }
@@ -108,10 +117,10 @@ export function PhotoCapture({
         />
       </div>
 
-      {cropping && previewUrl && (
+      {cropping && originalUrl && (
         <ImageCropperModal
-          src={previewUrl}
-          sourceBlob={sourceFile ?? undefined}
+          src={originalUrl}
+          sourceBlob={originalFile ?? undefined}
           onCancel={() => setCropping(false)}
           onConfirm={handleCropped}
         />

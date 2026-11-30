@@ -1,8 +1,8 @@
 # Current Status & Next Steps
 
 - **Last Updated**: 2026-11-30
-- **Current Version**: **v0.7.3** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); `v0.7.2` deployed, `v0.7.3` ready locally to push)
-- **Current Phase**: **Phase 1 Core Loop Complete (0.7.x)** — Steps 1–4, background labeling (0.3.0), Korean UI (0.4.0), Buy or Pass (0.5.0), saved-garment editing (0.5.1), photo crop + price/date (0.5.2), Personalized Recommendations (0.6.0), Personal Essentials Matrix overlay (0.7.0), `/add` staging + explicit AI send (0.7.1), category-aware fit/weight + 90° rotation (0.7.2, deployed), and cleaner tabbed `/gaps` UI (0.7.3, ready locally); **next: push 0.7.3 → real-phone check & 1.0.0 reliability polish**
+- **Current Version**: **v0.7.4** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); `v0.7.3` deployed, `v0.7.4` ready locally to push)
+- **Current Phase**: **Phase 1 Core Loop Complete (0.7.x)** — Steps 1–4, background labeling (0.3.0), Korean UI (0.4.0), Buy or Pass (0.5.0), saved-garment editing (0.5.1), photo crop + price/date (0.5.2), Personalized Recommendations (0.6.0), Personal Essentials Matrix overlay (0.7.0), `/add` staging + explicit AI send (0.7.1), category-aware fit/weight + 90° rotation (0.7.2), cleaner tabbed `/gaps` UI (0.7.3, deployed), and web QA speed & reliability patch (0.7.4, ready locally); **next: push 0.7.4 → real-phone check & 1.0.0 reliability polish**
 
 ---
 
@@ -35,7 +35,12 @@
   - `src/app/drafts/actions.ts`: upload, status (polling + recovery kick), confirm (draft id → garment id, then next ready draft), discard, re-label with note.
   - `/add` (`add-photos.tsx`): multi-select / repeated camera shots, sequential downscale + upload. Old single-photo form and `labelGarmentAction` removed; `LabelReview` moved to `src/components/`.
   - Closet "Needs review" row (`drafts-row.tsx`), `/closet/review/[id]` (form keyed by draft id). Global `ToastHost` + `DraftWatcher` (polls every 3s only while drafts are queued/labeling, refreshes Closet, toasts ready count).
-- [x] **v0.7.3 — Cleaner tabbed Gap & Guide (`/gaps`) UI**
+- [x] **v0.7.4 — QA speed & reliability patch** (no DB migration required)
+  - **Co-located Seoul region**: added `vercel.json` (`"regions": ["icn1"]`) so Vercel functions run in Seoul alongside Supabase (`ap-northeast-2`) instead of default `iad1` ([ADR 0007](adr/0007-vercel-hosting.md)).
+  - **DraftWatcher & background queue reliability**: stopped polling on every route change and on public routes (`/privacy`, `/changelog`), eliminated unconditional double `router.refresh()` on `/closet`, added failed-draft toast notifications, added stale-`labeling` (>180s) auto-recovery in `summarizeDraftStatus` (`src/server/rows.ts`, `src/server/draft-actions.ts`), and replaced premature `notifyDraftsChanged()` on relabel with `<ActiveDraftsPing />` (`src/components/active-drafts-ping.tsx`) in `DraftsRow`.
+  - **Performance optimizations**: `/check` signs only check photos and garments referenced in recent verdicts (plus newly referenced garments returned from `analyzePurchaseAction`); `/add` uploads up to 3 staged photos in parallel; `ImageCropperModal` caches fetched remote blobs once per session and fetches with `{ mode: "cors", cache: "no-store" }` to avoid iOS Safari CORS cache errors.
+  - **Bug & mobile UX fixes**: converted `ProfileForm` inputs to controlled state + added `revalidatePath` in `saveProfileAction`, `confirmDraftAction`, `discardDraftAction`, `relabelDraftAction`, `replaceDraftPhotoAction`, `replaceGarmentPhotoAction` (`/gaps`), and `deleteGarmentAction`; preserved uncropped original photo in `PhotoCapture` (`/check`); keyed `RecommendationsSection` by #1 candidate ID so matrix edits keep the new top card expanded; hid `BottomNav` on `/privacy` & `/changelog` and replaced hardcoded `/profile` back links with `HistoryBackLink`; switched `LanguageSwitch` to 44px-compliant buttons + direct cookie write to prevent `net::ERR_ABORTED` reload races; added `word-break: keep-all` in `globals.css`; used `useId()` in `GarmentMetaFields`.
+- [x] **v0.7.3 — Cleaner tabbed Gap & Guide (`/gaps`) UI** (deployed)
   - Split `GapAudit` (`src/app/[lang]/gaps/gap-audit.tsx`) into **Next buys** and **Checklist** tabs with compact season pills and matrix-customize shortcut.
   - Turned `RecommendationsSection` cards into scannable accordions (#1 expanded by default, #2–#4 collapsed with at most 2 signal tags, slot code tucked inside the expanded detail).
   - Replaced 3-line checklist cards with 1-line rows (`Missing / Owned / All` filters, owned garment thumbnails, and tap-to-expand guide/owned links/`Buy or Pass` CTA).
@@ -89,7 +94,8 @@
 
 ## 2. Verification State (Resume Here)
 
-- `npm test` ✅ 63 tests across 10 files (v0.7.2). `npm run lint` ✅. `npm run typecheck` ✅. `npm run build` ✅ (clean `.next`; the earlier Turbopack CSS failure only occurred from a dirty `.next` cache).
+- **v0.7.4 locally**: `npm test` ✅ **64 tests across 10 files** (including `summarizeDraftStatus` stale-labeling recovery tests). `npm run lint` ✅. `npm run typecheck` ✅. `npm run build` ✅ (2.2s, 36/36 static/PPR routes cleanly prerendered from a clean `.next`). Ready locally to push (`git push origin main` — no DB migration required).
+- **Live browser QA on production (`v0.7.3`, 2026-11-30)**: checked `https://staple-rose.vercel.app` at 375×812 and 320×568 (zero horizontal overflow, zero console errors, manifest + 5 icons 200 OK). Identified `x-vercel-id: icn1::iad1`, signed-out `DraftWatcher` POSTs & `BottomNav` prefetches on `/privacy`/`/changelog`, `LanguageSwitch` reload abort race, and Korean mid-word wrapping — all fixed in `v0.7.4`. After pushing `v0.7.4`, verify `x-vercel-id` resolves in `icn1::icn1` on production.
 - **v0.5.0 locally**: unit tests (AI prompt locale, `MockProvider` overlap/pairing/Korean output, `purchase_checks` row round-trip, changelog sync), lint, typecheck, and production build all pass; signed-in end-to-end check on `/check` (real Gemini + Supabase Storage + `purchase_checks` table) pending live browser/phone test.
 - `/add` verified end-to-end in a desktop browser with the mock provider **and with real Gemini** (`.env.local` key; synthetic navy tee → "Plain Navy Crewneck T-Shirt", `M-TOP-01`, served by `gemini-3.5-flash` after `3.8-flash` was overloaded, ~30s).
 - Free-tier Gemini is flaky right now (2.5-flash retired for new users; 3.8/3.7-flash 503 or hang; 3.5-flash-lite consistently ~1s). See ADR 0006 consequences.
@@ -118,15 +124,13 @@
 
 ## 4. Next Engineering Steps
 
-1. **Real-phone check** on https://staple-rose.vercel.app: home-screen install, camera capture, HEIC handling, labeling latency.
-   - If latency stays ~30s, reorder `GEMINI_MODEL` (e.g. `gemini-3.5-flash-lite` first) or move to the paid tier.
-2. **Prompt check with real photos**: label 3–5 real garments; tune `src/ai/prompts.ts` if slot matching/tone is off; revisit model order if latency stays high.
-3. **Verify 0.2.0 on production + phone**: Google sign-in from the home-screen PWA on iOS (must return into the PWA, ADR 0008), profile save, add → save → closet grid → delete.
-4. **Deploy v0.7.3** (cleaner tabbed `/gaps` UI, no DB migration required).
-5. **v1.0.0 reliability polish**: paid Gemini tier, real-phone verification, offline shell / service worker, in-app account & data deletion.
-6. **Photo storage capacity check & optional WebP downscale** ([ADR 0010](adr/0010-garment-image-storage.md), [ADR 0013](adr/0013-keep-supabase-primary-defer-drive-backup.md); not urgent). Photos are already downscaled before upload (`src/lib/downscale-image.ts`, longest edge ≤1280px, JPEG ≤900 KB); only that JPEG is stored in the private `garments` bucket, never the original. To do when convenient:
+1. **Push & verify v0.7.4** on https://staple-rose.vercel.app (no DB migration required): confirm `x-vercel-id` runs in `icn1` (Seoul), `/privacy` & `/changelog` emit zero background POSTs or nav prefetches when signed out, `/profile` saves cleanly without snapping back, and `/closet` tab switches feel noticeably faster.
+2. **Real-phone check** on https://staple-rose.vercel.app: home-screen PWA install, iOS Google OAuth return into PWA (ADR 0008), camera capture/HEIC, crop & 90° rotation on saved photos (iOS Safari CORS fix), labeling latency.
+3. **Prompt check with real photos**: label 3–5 real garments; tune `src/ai/prompts.ts` if slot matching/tone is off; revisit model order if latency stays high.
+4. **v1.0.0 reliability polish**: paid Gemini tier, real-phone verification, offline shell / service worker, in-app account & data deletion.
+5. **Photo storage capacity check & optional WebP downscale** ([ADR 0010](adr/0010-garment-image-storage.md), [ADR 0013](adr/0013-keep-supabase-primary-defer-drive-backup.md); not urgent). Photos are already downscaled before upload (`src/lib/downscale-image.ts`, longest edge ≤1280px, JPEG ≤900 KB); only that JPEG is stored in the private `garments` bucket, never the original. To do when convenient:
    - Measure real stored sizes (Supabase dashboard → Storage → `garments`, or list object sizes) and estimate how many garments fit in the free 1 GB.
    - Switch client downscale to ~1024px WebP (~50–90 KB/photo) if tighter headroom is wanted; verify Gemini tag quality is unchanged.
    - Record the numbers here and in ADR 0010 consequences; a size change is a PATCH release.
-7. **Measure Gemini cost per tag**: log `usageMetadata` (prompt/output/thinking tokens) per labeling call in `src/ai/gemini.ts` (server log only, no photo data). Rough estimate so far: ~3k input + ~400 output tokens ≈ $0.002 (~3 KRW) per photo on the paid tier for `3.5-flash-lite` ($0.30 / $2.50 per 1M tokens). Free-tier daily limits are not published (third parties report ~500–1,500 requests/day per model); check AI Studio.
-8. **Post-core backlog — Opt-in Google Drive wardrobe backup/export** ([ADR 0013](adr/0013-keep-supabase-primary-defer-drive-backup.md)): Supabase stays primary for all in-app views (thumbnail-only + required Drive links rejected). After core `0.5.0`/`0.6.0` milestones, add an optional Profile action to export/back up closet photos + metadata to a `Staple/` folder in Google Drive (`drive.file` scope) or a downloadable archive for permanent personal safekeeping.
+6. **Measure Gemini cost per tag**: log `usageMetadata` (prompt/output/thinking tokens) per labeling call in `src/ai/gemini.ts` (server log only, no photo data). Rough estimate so far: ~3k input + ~400 output tokens ≈ $0.002 (~3 KRW) per photo on the paid tier for `3.5-flash-lite` ($0.30 / $2.50 per 1M tokens). Free-tier daily limits are not published (third parties report ~500–1,500 requests/day per model); check AI Studio.
+7. **Post-1.0 backlog — Opt-in Google Drive wardrobe backup/export & matrix preset sharing** ([ADR 0013](adr/0013-keep-supabase-primary-defer-drive-backup.md), [ADR 0014](adr/0014-recommendations-and-personal-matrix.md)): Supabase stays primary for all in-app views (thumbnail-only + required Drive links rejected). Add an optional Profile action to export/back up closet photos + metadata to a `Staple/` folder in Google Drive (`drive.file` scope) or a downloadable archive, plus matrix preset sharing/import reusing `MatrixOverlaySchema`.

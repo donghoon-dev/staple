@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BackLink } from "@/components/back-link";
+import { HistoryBackLink } from "@/components/history-back-link";
 import { PageHeader } from "@/components/page-header";
 import { CURRENT_VERSION, RELEASES } from "@/data/changelog";
 import { getLocale, getT } from "@/i18n/server";
@@ -12,7 +12,7 @@ export default async function ChangelogPage() {
   const [t, locale] = await Promise.all([getT(), getLocale()]);
   return (
     <>
-      <BackLink href="/profile" label={t.profile.title} />
+      <HistoryBackLink fallbackHref="/profile" label={t.common.back} />
       <PageHeader
         eyebrow={t.changelog.eyebrow(CURRENT_VERSION)}
         title={t.changelog.title}

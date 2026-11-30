@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ProfileInputSchema } from "@/domain/schemas";
 import { getActionT } from "@/i18n/action-locale";
@@ -41,6 +42,12 @@ export async function saveProfileAction(_prev: SaveProfileState, fd: FormData): 
     console.error("[saveProfileAction]", error.message);
     return { ok: false, message: t.actions.profileSaveFailed };
   }
+
+  revalidatePath("/[lang]/profile", "page");
+  revalidatePath("/[lang]/gaps", "page");
+  revalidatePath("/[lang]/check", "page");
+  revalidatePath("/[lang]/add", "page");
+  revalidatePath("/[lang]/closet", "page");
 
   const next = fd.get("next");
   if (typeof next === "string" && next.startsWith("/") && !next.startsWith("//")) redirect(next);

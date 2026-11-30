@@ -43,6 +43,7 @@ export function BuyOrPass({
   const locale = useLocale();
   const C = t.check;
   const [checks, setChecks] = useState<CheckWithUrl[]>(initialChecks);
+  const [closetMap, setClosetMap] = useState<Record<string, ClosetThumb>>(closetIndex);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [memo, setMemo] = useState(initialNote ?? "");
@@ -80,6 +81,16 @@ export function BuyOrPass({
           imageUrl: res.imageUrl,
           provider: res.provider,
         };
+        if (Object.keys(res.referencedUrls).length > 0) {
+          setClosetMap((prev) => {
+            const next = { ...prev };
+            for (const [gid, signedUrl] of Object.entries(res.referencedUrls)) {
+              const existing = next[gid];
+              if (existing) next[gid] = { ...existing, imageUrl: signedUrl };
+            }
+            return next;
+          });
+        }
         setChecks((prev) => [created, ...prev.filter((c) => c.check.id !== res.check.id)]);
         setSelectedId(res.check.id);
         setFile(null);
@@ -111,7 +122,7 @@ export function BuyOrPass({
         item={selected}
         gender={gender}
         overlay={overlay}
-        closetIndex={closetIndex}
+        closetIndex={closetMap}
         ownedSlotCounts={ownedSlotCounts}
         onBack={() => setSelectedId(null)}
         onActionUpdated={handleActionUpdated}

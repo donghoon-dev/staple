@@ -23,3 +23,4 @@ Deploy on **Vercel** (owner's choice, 2026-11-29), starting on the Hobby tier. P
 - Preview URLs per branch double as the real-device HTTPS test target.
 - Hobby serverless functions have execution time limits; the Gemini adapter's per-attempt timeout (20s) and model fallback chain must stay within them — re-check if labeling latency grows.
 - Hobby is non-commercial; revisit (Pro tier) if Staple is ever offered to other users commercially.
+- 2026-11-30 (`v0.7.4`): live production headers showed default `iad1` (US East) function execution against the Seoul Supabase project (`icn1::iad1`), adding 500ms–1.2s per request; pinned `"regions": ["icn1"]` in `vercel.json` to co-locate functions with Supabase in Seoul.

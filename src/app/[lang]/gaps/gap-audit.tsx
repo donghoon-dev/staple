@@ -170,7 +170,7 @@ export function GapAudit({
 
       {tab === "rec" ? (
         <RecommendationsSection
-          key={`${season}:${locale}`}
+          key={`${season}:${locale}:${candidates[0]?.slot.id ?? "none"}`}
           userId={userId}
           season={season}
           stateKey={stateKey}

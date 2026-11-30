@@ -25,12 +25,17 @@ export function ProfileForm({ profile, next }: { profile: Profile | null; next?:
   const P = t.profile;
   const [state, action, pending] = useActionState(saveProfileAction, null);
   const [gender, setGender] = useState<Gender>(profile?.gender ?? "male");
+  const [heightCm, setHeightCm] = useState(profile ? String(profile.heightCm) : "");
+  const [weightKg, setWeightKg] = useState(profile ? String(profile.weightKg) : "");
+  const [lifestyle, setLifestyle] = useState<Lifestyle>(profile?.lifestyle ?? "smart_casual");
   const [traits, setTraits] = useState<Partial<Record<TraitKey, string>>>({
     shoulders: profile?.bodyTraits.shoulders,
     lowerBody: profile?.bodyTraits.lowerBody,
     neck: profile?.bodyTraits.neck,
     temperature: profile?.bodyTraits.temperature,
   });
+  const [traitNotes, setTraitNotes] = useState(profile?.bodyTraits.notes ?? "");
+  const [avoidNotes, setAvoidNotes] = useState(profile?.avoidNotes ?? "");
 
   return (
     <form action={action} className="space-y-5 rounded-2xl border border-border bg-surface p-4">
@@ -61,7 +66,8 @@ export function ProfileForm({ profile, next }: { profile: Profile | null; next?:
             max={230}
             step="0.1"
             required
-            defaultValue={profile?.heightCm}
+            value={heightCm}
+            onChange={(e) => setHeightCm(e.target.value)}
             className={inputCls}
           />
         </Field>
@@ -74,14 +80,20 @@ export function ProfileForm({ profile, next }: { profile: Profile | null; next?:
             max={250}
             step="0.1"
             required
-            defaultValue={profile?.weightKg}
+            value={weightKg}
+            onChange={(e) => setWeightKg(e.target.value)}
             className={inputCls}
           />
         </Field>
       </div>
 
       <Field label={P.lifestyle}>
-        <select name="lifestyle" defaultValue={profile?.lifestyle ?? "smart_casual"} className={inputCls}>
+        <select
+          name="lifestyle"
+          value={lifestyle}
+          onChange={(e) => setLifestyle(e.target.value as Lifestyle)}
+          className={inputCls}
+        >
           {LIFESTYLES.map((l) => (
             <option key={l} value={l}>
               {t.enums.lifestyle[l]}
@@ -118,7 +130,8 @@ export function ProfileForm({ profile, next }: { profile: Profile | null; next?:
         <input
           name="traitNotes"
           maxLength={500}
-          defaultValue={profile?.bodyTraits.notes}
+          value={traitNotes}
+          onChange={(e) => setTraitNotes(e.target.value)}
           placeholder={P.traitNotes}
           className={inputCls}
         />
@@ -129,7 +142,8 @@ export function ProfileForm({ profile, next }: { profile: Profile | null; next?:
           name="avoidNotes"
           rows={2}
           maxLength={1000}
-          defaultValue={profile?.avoidNotes}
+          value={avoidNotes}
+          onChange={(e) => setAvoidNotes(e.target.value)}
           placeholder={P.avoidPlaceholder}
           className={`${inputCls} resize-none`}
         />

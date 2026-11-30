@@ -207,6 +207,45 @@ export interface GarmentDraft {
   createdAt: string;
 }
 
+export const STALE_LABELING_MS = 180_000;
+
+export interface DraftStatusSummary {
+  queued: number;
+  labeling: number;
+  failed: number;
+  readyIds: string[];
+  failedIds: string[];
+}
+
+export function summarizeDraftStatus(
+  rows: readonly { id: string; status: string; started_at: string | null }[],
+  nowMs: number = Date.now(),
+): { summary: DraftStatusSummary; needsKick: boolean } {
+  const summary: DraftStatusSummary = {
+    queued: 0,
+    labeling: 0,
+    failed: 0,
+    readyIds: [],
+    failedIds: [],
+  };
+  let staleLabeling = 0;
+  for (const d of rows) {
+    if (d.status === "ready") summary.readyIds.push(d.id);
+    else if (d.status === "queued") summary.queued++;
+    else if (d.status === "labeling") {
+      summary.labeling++;
+      if (d.started_at && nowMs - Date.parse(d.started_at) > STALE_LABELING_MS) {
+        staleLabeling++;
+      }
+    } else if (d.status === "failed") {
+      summary.failed++;
+      summary.failedIds.push(d.id);
+    }
+  }
+  const needsKick = (summary.queued > 0 && summary.labeling === 0) || staleLabeling > 0;
+  return { summary, needsKick };
+}
+
 export function draftFromRow(row: DraftRow): GarmentDraft {
   const label = row.label == null ? null : GarmentLabelSchema.safeParse(row.label);
   return {

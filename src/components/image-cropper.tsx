@@ -6,6 +6,7 @@ import {
   clampCropRect,
   cropImageForAI,
   FULL_CROP,
+  loadImageBlob,
   nextQuarterTurn,
   renderRotatedPreview,
   type CropRect,
@@ -58,6 +59,14 @@ export function ImageCropperModal({
   const [rotating, setRotating] = useState(false);
   const [applying, setApplying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const cachedBlobRef = useRef<Blob | null>(sourceBlob ?? null);
+
+  async function resolveSourceBlob(): Promise<Blob> {
+    if (cachedBlobRef.current) return cachedBlobRef.current;
+    const blob = await loadImageBlob(src);
+    cachedBlobRef.current = blob;
+    return blob;
+  }
 
   // Revoke any generated rotated preview URL on change or unmount.
   const previewUrlRef = useRef(previewUrl);
@@ -142,7 +151,8 @@ export function ImageCropperModal({
     }
     setRotating(true);
     try {
-      const blob = await renderRotatedPreview(sourceBlob ?? src, next);
+      const source = await resolveSourceBlob();
+      const blob = await renderRotatedPreview(source, next);
       const url = URL.createObjectURL(blob);
       setTurns(next);
       setPreviewUrl(url);
@@ -159,7 +169,8 @@ export function ImageCropperModal({
     setError(null);
     setApplying(true);
     try {
-      const blob = await cropImageForAI(sourceBlob ?? src, rect, turns);
+      const source = await resolveSourceBlob();
+      const blob = await cropImageForAI(source, rect, turns);
       await onConfirm(blob);
     } catch (err) {
       setError(err instanceof Error ? err.message : C.failed);

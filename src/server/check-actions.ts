@@ -30,7 +30,13 @@ type UploadIssue = "photoEmpty" | "photoTooLarge" | "photoType";
 const IdSchema = z.uuid();
 
 export type AnalyzeCheckResult =
-  | { ok: true; check: PurchaseCheck; imageUrl: string | null; provider: string }
+  | {
+      ok: true;
+      check: PurchaseCheck;
+      imageUrl: string | null;
+      referencedUrls: Record<string, string>;
+      provider: string;
+    }
   | { ok: false; error: string };
 
 /** Analyze a candidate garment photo against the user's saved closet + profile, then persist the verdict. */
@@ -91,9 +97,26 @@ export async function analyzePurchaseAction(formData: FormData): Promise<Analyze
   }
 
   const check = purchaseCheckFromRow(data as PurchaseCheckRow);
-  const urls = await signImageUrls([check.imagePath]);
+  const referencedIds = new Set<string>();
+  for (const o of check.analysis.overlaps) referencedIds.add(o.garmentId);
+  for (const p of check.analysis.outfitPairings) {
+    for (const gid of p.garmentIds) referencedIds.add(gid);
+  }
+  const referencedGarments = garments.filter((g) => referencedIds.has(g.id));
+  const urls = await signImageUrls([check.imagePath, ...referencedGarments.map((g) => g.imagePath)]);
+  const referencedUrls: Record<string, string> = {};
+  for (const g of referencedGarments) {
+    const signed = urls[g.imagePath];
+    if (signed) referencedUrls[g.id] = signed;
+  }
   revalidatePath("/[lang]/check", "page");
-  return { ok: true, check, imageUrl: urls[check.imagePath] ?? null, provider: provider.name };
+  return {
+    ok: true,
+    check,
+    imageUrl: urls[check.imagePath] ?? null,
+    referencedUrls,
+    provider: provider.name,
+  };
 }
 
 export async function setCheckActionAction(

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { notifyDraftsChanged } from "@/components/draft-watcher";
 import { GarmentMetaFields } from "@/components/garment-meta-fields";
 import { ImageCropperModal } from "@/components/image-cropper";
 import { LabelReview } from "@/components/label-review";
@@ -132,12 +131,7 @@ export function ReviewDraft(props: {
         <button
           type="button"
           disabled={pending || busy}
-          onClick={() =>
-            run(async () => {
-              notifyDraftsChanged();
-              return relabelDraftAction(props.id, memo);
-            })
-          }
+          onClick={() => run(() => relabelDraftAction(props.id, memo))}
           className="min-h-12 rounded-xl border border-border bg-surface text-sm font-semibold disabled:opacity-40"
         >
           {props.status === "failed" ? t.review.tryAgain : t.review.relabel}

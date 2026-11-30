@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -7,7 +8,7 @@ import { getSessionUser, requireUser } from "@/server/auth";
 import { getProfile } from "@/server/data";
 import { processLabelQueue } from "@/server/label-queue";
 import { GarmentLabelSchema } from "@/domain/schemas";
-import { garmentImagePath, garmentToRow } from "@/server/rows";
+import { garmentImagePath, garmentToRow, summarizeDraftStatus, type DraftStatusSummary } from "@/server/rows";
 import { GARMENT_BUCKET, getDraft, signImageUrls } from "@/server/data";
 import { AI_IMAGE_MAX_BYTES } from "@/lib/downscale-image";
 import { redirect } from "next/navigation";
@@ -62,12 +63,7 @@ export async function uploadGarmentPhotoAction(formData: FormData): Promise<Uplo
 }
 
 // ───────────── Status (polled by the watcher) ─────────────
-export interface DraftStatusSummary {
-  queued: number;
-  labeling: number;
-  failed: number;
-  readyIds: string[];
-}
+export type { DraftStatusSummary };
 
 export async function getDraftStatusAction(): Promise<DraftStatusSummary | null> {
   const user = await getSessionUser();
@@ -75,20 +71,9 @@ export async function getDraftStatusAction(): Promise<DraftStatusSummary | null>
   const supabase = await createClient();
   const { data, error } = await supabase.from("garment_drafts").select("id,status,started_at");
   if (error) return null;
-  const summary: DraftStatusSummary = {
-    queued: 0,
-    labeling: 0,
-    failed: 0,
-    readyIds: [],
-  };
-  for (const d of data) {
-    if (d.status === "ready") summary.readyIds.push(d.id);
-    else if (d.status === "queued") summary.queued++;
-    else if (d.status === "labeling") summary.labeling++;
-    else if (d.status === "failed") summary.failed++;
-  }
-  // Recovery: queued work with no live worker (e.g. the previous one was cut off).
-  if (summary.queued > 0 && summary.labeling === 0) await kickQueue();
+  const { summary, needsKick } = summarizeDraftStatus(data);
+  // Recovery: queued work with no live worker, or a dead worker stuck in `labeling` past the stale threshold.
+  if (needsKick) await kickQueue();
   return summary;
 }
 
@@ -124,6 +109,9 @@ export async function confirmDraftAction(
     return { ok: false, error: (await getActionT()).actions.garmentSaveFailed };
   }
   await supabase.from("garment_drafts").delete().eq("id", draft.id);
+  revalidatePath("/[lang]/closet", "page");
+  revalidatePath("/[lang]/gaps", "page");
+  revalidatePath("/[lang]/check", "page");
   redirect(await nextAfterReview(draft.id));
 }
 
@@ -167,6 +155,8 @@ export async function replaceDraftPhotoAction(
     await supabase.storage.from(GARMENT_BUCKET).remove([draft.imagePath]);
   }
   const urls = await signImageUrls([newPath]);
+  revalidatePath("/[lang]/closet", "page");
+  revalidatePath("/[lang]/closet/review/[id]", "page");
   return { ok: true, imageUrl: urls[newPath] ?? null };
 }
 
@@ -178,6 +168,7 @@ export async function discardDraftAction(id: string) {
     await supabase.from("garment_drafts").delete().eq("id", draft.id);
     await supabase.storage.from(GARMENT_BUCKET).remove([draft.imagePath]);
   }
+  revalidatePath("/[lang]/closet", "page");
   redirect(await nextAfterReview(id));
 }
 
@@ -199,6 +190,7 @@ export async function relabelDraftAction(id: string, memo: string) {
     })
     .eq("id", draft.id);
   await kickQueue();
+  revalidatePath("/[lang]/closet", "page");
   redirect("/closet");
 }
 

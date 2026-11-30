@@ -45,6 +45,8 @@ html {
 body {
   font-family: var(--font-sans), system-ui, sans-serif;
   overscroll-behavior-y: none;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 /* Horizontal chip rows scroll by swipe; the bar is noise on touch screens. */

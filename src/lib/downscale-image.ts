@@ -47,9 +47,10 @@ async function encodeCanvas(canvas: HTMLCanvasElement): Promise<Blob> {
   throw new Error("Photo is too large even after compression.");
 }
 
-async function loadSourceBlob(source: Blob | string): Promise<Blob> {
+export async function loadImageBlob(source: Blob | string): Promise<Blob> {
   if (typeof source !== "string") return source;
-  const r = await fetch(source);
+  // Bypass non-CORS <img> cache entries on iOS Safari/WebKit when fetching signed storage URLs.
+  const r = await fetch(source, { mode: "cors", cache: "no-store" });
   if (!r.ok) throw new Error("Couldn't load photo for cropping.");
   return r.blob();
 }
@@ -97,7 +98,7 @@ export async function renderRotatedPreview(
   source: Blob | string,
   turns: QuarterTurns,
 ): Promise<Blob> {
-  const blob = await loadSourceBlob(source);
+  const blob = await loadImageBlob(source);
   const bitmap = await createImageBitmap(blob);
   try {
     const canvas = drawRotatedCanvas(bitmap, turns, AI_IMAGE_MAX_EDGE);
@@ -118,7 +119,7 @@ export async function cropImageForAI(
   crop: CropRect,
   turns: QuarterTurns = 0,
 ): Promise<Blob> {
-  const blob = await loadSourceBlob(source);
+  const blob = await loadImageBlob(source);
   const bitmap = await createImageBitmap(blob);
 
   try {

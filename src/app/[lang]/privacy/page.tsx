@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BackLink } from "@/components/back-link";
+import { HistoryBackLink } from "@/components/history-back-link";
 import { PageHeader } from "@/components/page-header";
 import { getLocale, getT } from "@/i18n/server";
 import { PolicyEn } from "./policy-en";
@@ -16,7 +16,7 @@ export default async function PrivacyPage() {
   const [t, locale] = await Promise.all([getT(), getLocale()]);
   return (
     <>
-      <BackLink href="/profile" label={t.profile.title} />
+      <HistoryBackLink fallbackHref="/profile" label={t.common.back} />
       <PageHeader
         eyebrow={locale === "ko" ? `시행일 ${EFFECTIVE}` : `Effective ${EFFECTIVE}`}
         title={t.privacy.title}

@@ -11,6 +11,8 @@ import { uploadGarmentPhotoAction } from "@/server/draft-actions";
 
 type ItemStatus = "staged" | "waiting" | "uploading" | "done" | "error";
 
+const MAX_CONCURRENT_UPLOADS = 3;
+
 interface Item {
   key: number;
   /** Original uncropped photo kept locally so re-cropping starts from the full frame. */
@@ -42,7 +44,7 @@ export function AddPhotos() {
   const [items, setItems] = useState<Item[]>([]);
   const [croppingKey, setCroppingKey] = useState<number | null>(null);
   const nextKey = useRef(0);
-  const busy = useRef(false);
+  const inFlightKeys = useRef<Set<number>>(new Set());
   const toastedOnce = useRef(false);
 
   // Revoke all remaining blob URLs on unmount.
@@ -109,44 +111,52 @@ export function AddPhotos() {
     setItems((prev) => prev.map((i) => (i.status === "error" ? { ...i, status: "waiting", error: undefined } : i)));
   }
 
-  // Upload one waiting item at a time once the user explicitly starts labeling.
+  // Upload up to MAX_CONCURRENT_UPLOADS waiting items in parallel once the user explicitly starts labeling.
   useEffect(() => {
-    if (busy.current) return;
-    const item = items.find((i) => i.status === "waiting");
-    if (!item) return;
-    busy.current = true;
-    const set = (patch: Partial<Item>) =>
-      setItems((prev) => prev.map((i) => (i.key === item.key ? { ...i, ...patch } : i)));
-    set({ status: "uploading" });
+    const slots = MAX_CONCURRENT_UPLOADS - inFlightKeys.current.size;
+    if (slots <= 0) return;
+    const batch = items
+      .filter((i) => i.status === "waiting" && !inFlightKeys.current.has(i.key))
+      .slice(0, slots);
+    if (batch.length === 0) return;
 
-    (async () => {
-      try {
-        const image = await downscaleForAI(item.file);
-        const fd = new FormData();
-        fd.set("image", image, "garment.jpg");
-        const res = await uploadGarmentPhotoAction(fd);
-        if (!res.ok) throw new Error(res.error);
-        set({ status: "done" });
-        notifyDraftsChanged();
-        if (!toastedOnce.current) {
-          toastedOnce.current = true;
-          showToast({
-            message: t.add.toastLabeling,
-            href: "/closet",
-            actionLabel: t.nav.closet,
+    const batchKeys = new Set(batch.map((i) => i.key));
+    for (const k of batchKeys) inFlightKeys.current.add(k);
+    setItems((prev) => prev.map((i) => (batchKeys.has(i.key) ? { ...i, status: "uploading" } : i)));
+
+    for (const item of batch) {
+      const set = (patch: Partial<Item>) =>
+        setItems((prev) => prev.map((i) => (i.key === item.key ? { ...i, ...patch } : i)));
+
+      (async () => {
+        try {
+          const image = await downscaleForAI(item.file);
+          const fd = new FormData();
+          fd.set("image", image, "garment.jpg");
+          const res = await uploadGarmentPhotoAction(fd);
+          if (!res.ok) throw new Error(res.error);
+          set({ status: "done" });
+          notifyDraftsChanged();
+          if (!toastedOnce.current) {
+            toastedOnce.current = true;
+            showToast({
+              message: t.add.toastLabeling,
+              href: "/closet",
+              actionLabel: t.nav.closet,
+            });
+          }
+        } catch (err) {
+          set({
+            status: "error",
+            error: err instanceof Error ? err.message : t.add.uploadFailed,
           });
+        } finally {
+          inFlightKeys.current.delete(item.key);
+          // Re-check queue for any remaining waiting items.
+          setItems((prev) => [...prev]);
         }
-      } catch (err) {
-        set({
-          status: "error",
-          error: err instanceof Error ? err.message : t.add.uploadFailed,
-        });
-      } finally {
-        busy.current = false;
-        // Trigger the effect again for the next waiting item.
-        setItems((prev) => [...prev]);
-      }
-    })();
+      })();
+    }
   }, [items, t]);
 
   const staged = items.filter((i) => i.status === "staged").length;

@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { useT } from "@/i18n/client";
 
 const inputCls =
@@ -25,6 +26,7 @@ export function GarmentMetaFields({
 }) {
   const t = useT();
   const G = t.garment;
+  const purchasedOnId = useId();
 
   return (
     <div className="space-y-4">
@@ -62,7 +64,7 @@ export function GarmentMetaFields({
 
       <div>
         <div className="mb-1.5 flex items-center justify-between gap-2">
-          <label htmlFor="garment-purchased-on" className="text-sm font-medium">
+          <label htmlFor={purchasedOnId} className="text-sm font-medium">
             {G.purchasedOnLabel}
           </label>
           {purchasedOn && (
@@ -76,7 +78,7 @@ export function GarmentMetaFields({
           )}
         </div>
         <input
-          id="garment-purchased-on"
+          id={purchasedOnId}
           type="date"
           value={purchasedOn}
           onChange={(e) => onPurchasedOnChange(e.target.value)}

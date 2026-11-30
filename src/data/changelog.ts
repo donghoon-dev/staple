@@ -16,6 +16,26 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.7.4",
+    date: "2026-11-30",
+    title: "Speed & reliability polish",
+    items: [
+      "Pinned Vercel server functions to Seoul (icn1) to sit right next to Supabase and cut cross-region latency on every tab and action.",
+      "Eliminated redundant background draft checks and double Closet refreshes on tab switches, added automatic recovery + failure notices for stalled AI labels, and uploaded up to 3 photos in parallel on Add.",
+      "Fixed profile form fields snapping back after saving, kept all tabs fresh after garment/profile changes, optimized Buy or Pass image loading, and preserved the original photo when re-cropping on Buy or Pass.",
+      "Improved mobile polish: cached rotated/cropped images (with iOS Safari CORS cache safety), cleaner Korean line wrapping (keep-all), larger language toggle tap targets, and proper back navigation on Privacy & What's new.",
+    ],
+    ko: {
+      title: "속도 개선 & 안정화 패치",
+      items: [
+        "Vercel 서버 함수 리전을 서울(icn1)로 고정해 Supabase(서울)와의 해외 왕복 지연을 없앴어요.",
+        "탭 이동마다 발생하던 불필요한 백그라운드 조회와 옷장 이중 로딩을 제거하고, 라벨링 중단 자동 복구·실패 알림과 옷 추가 시 최대 3장 병렬 업로드를 적용했어요.",
+        "프로필 저장 직후 입력값이 예전 값으로 돌아가던 버그와 옷·프로필 변경 시 화면 캐시 누락을 수정하고, 살까 말까 사진 로딩 최적화 및 재자르기 시 원본 보존을 적용했어요.",
+        "사진 회전 시 중복 다운로드 제거(iOS Safari 캐시 충돌 방지), 한글 단어 단위 줄바꿈(keep-all), 언어 버튼 터치 영역 확대, 개인정보 처리방침·새 기능 뒤로가기 동선을 개선했어요.",
+      ],
+    },
+  },
+  {
     version: "0.7.3",
     date: "2026-11-30",
     title: "Cleaner Gap & Guide layout",

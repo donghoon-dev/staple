@@ -23,6 +23,7 @@ export const ko: Dict = {
     fromLibrary: "앨범에서 선택",
     review: "검토",
     none: "없음",
+    back: "뒤로",
   },
   enums: {
     category: {
@@ -191,6 +192,7 @@ export const ko: Dict = {
   watcher: {
     readyMixed: (ready: number, active: number) => `${ready}개 검토 가능 · ${active}개 태그 중`,
     readyOnly: (ready: number) => `${ready}개 옷을 검토할 수 있어요`,
+    failedOnly: (failed: number) => `${failed}개 사진 태그에 실패했어요 · 눌러서 다시 시도`,
   },
   labelErrors: {
     config: "서버에 AI가 설정되어 있지 않아요.",

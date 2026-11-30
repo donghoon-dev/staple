@@ -36,10 +36,21 @@ async function CheckSection({ searchParams }: { searchParams: PageProps<"/[lang]
     return <ProfileRequired next="/check" reason={t.check.profileReason} />;
   }
 
-  const urls = await signImageUrls([
-    ...garments.map((g) => g.imagePath),
+  // Sign only the check photos and garments referenced by recent check verdicts/pairings
+  // (new checks return signed URLs for their referenced garments from analyzePurchaseAction).
+  const referencedGarmentIds = new Set<string>();
+  for (const c of checks) {
+    for (const o of c.analysis.overlaps) referencedGarmentIds.add(o.garmentId);
+    for (const p of c.analysis.outfitPairings) {
+      for (const gid of p.garmentIds) referencedGarmentIds.add(gid);
+    }
+  }
+
+  const pathsToSign = [
     ...checks.map((c) => c.imagePath),
-  ]);
+    ...garments.filter((g) => referencedGarmentIds.has(g.id)).map((g) => g.imagePath),
+  ];
+  const urls = await signImageUrls(pathsToSign);
 
   const closetIndex: Record<string, ClosetThumb> = {};
   const ownedSlotCounts: Record<string, number> = {};

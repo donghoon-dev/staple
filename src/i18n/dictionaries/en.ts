@@ -24,6 +24,7 @@ export const en = {
     fromLibrary: "From library",
     review: "Review",
     none: "None",
+    back: "Back",
   },
   enums: {
     category: {
@@ -193,6 +194,8 @@ export const en = {
   watcher: {
     readyMixed: (ready: number, active: number) => `${ready} ready to review · ${active} still labeling`,
     readyOnly: (ready: number) => (ready === 1 ? "1 garment ready to review" : `${ready} garments ready to review`),
+    failedOnly: (failed: number) =>
+      failed === 1 ? "1 photo couldn't be labeled — tap to retry" : `${failed} photos couldn't be labeled — tap to retry`,
   },
   labelErrors: {
     config: "AI isn't configured on the server.",

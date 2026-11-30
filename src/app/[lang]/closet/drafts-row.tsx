@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ActiveDraftsPing } from "@/components/active-drafts-ping";
 import { getT } from "@/i18n/server";
 import type { GarmentDraft } from "@/server/rows";
 
@@ -7,10 +8,12 @@ export async function DraftsRow({ drafts, urls }: { drafts: GarmentDraft[]; urls
   if (drafts.length === 0) return null;
   const t = await getT();
   const ready = drafts.filter((d) => d.status === "ready").length;
+  const activeCount = drafts.filter((d) => d.status === "queued" || d.status === "labeling").length;
   const firstReady = drafts.find((d) => d.status === "ready");
 
   return (
     <section className="mb-6">
+      {activeCount > 0 && <ActiveDraftsPing activeCount={activeCount} />}
       <div className="mb-2 flex items-baseline justify-between gap-3">
         <h2 className="text-sm font-semibold">
           {t.closet.needsReview} <span className="font-normal text-muted">{drafts.length}</span>

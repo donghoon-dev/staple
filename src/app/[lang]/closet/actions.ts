@@ -108,6 +108,7 @@ export async function replaceGarmentPhotoAction(
   const urls = await signImageUrls([newPath]);
   revalidatePath("/[lang]/closet", "page");
   revalidatePath("/[lang]/closet/[id]", "page");
+  revalidatePath("/[lang]/gaps", "page");
   revalidatePath("/[lang]/check", "page");
   return { ok: true, imageUrl: urls[newPath] ?? null, imagePath: newPath };
 }
@@ -124,5 +125,8 @@ export async function deleteGarmentAction(formData: FormData) {
   if (error) throw new Error(`delete garment: ${error.message}`);
   const removed = await supabase.storage.from(GARMENT_BUCKET).remove([garment.imagePath]);
   if (removed.error) console.error("[deleteGarmentAction] storage", removed.error.message);
+  revalidatePath("/[lang]/closet", "page");
+  revalidatePath("/[lang]/gaps", "page");
+  revalidatePath("/[lang]/check", "page");
   redirect("/closet");
 }

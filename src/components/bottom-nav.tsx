@@ -76,11 +76,13 @@ const NAV_ITEMS: NavItem[] = [
   },
 ];
 
+const HIDE_NAV_PATHS = ["/sign-in", "/auth", "/privacy", "/changelog"];
+
 export function BottomNav() {
   const pathname = useAppPathname();
   const t = useT();
-  // Signed-out and auth pages have no app chrome.
-  if (pathname === "/sign-in" || pathname.startsWith("/auth/")) return null;
+  // Signed-out, auth, and standalone info pages have no bottom nav chrome (also avoids signed-out prefetches).
+  if (HIDE_NAV_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
 
   return (
     <nav
