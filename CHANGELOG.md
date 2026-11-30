@@ -2,6 +2,14 @@
 
 User-facing release notes. The in-app copy lives in `src/data/changelog.ts` and must match this file and `package.json` (`npm test` checks it). Versioning rules: [ADR 0009](docs/adr/0009-versioning-and-roadmap.md).
 
+## v0.7.3 (2026-11-30)
+
+Cleaner Gap & Guide layout.
+
+- Split Gap & Guide into two focused tabs — Next buys and Checklist — to cut down scrolling and visual clutter.
+- Recommendation cards now keep #1 expanded and #2–#4 collapsed into scannable 1-line summaries (tap any card for tailored specs, closet pairings, and Buy or Pass).
+- Checklist items are now compact 1-line rows with Missing / Owned / All filters, owned garment thumbnails, and tap-to-expand details.
+
 ## v0.7.2 (2026-11-30)
 
 Category-aware tags & 90° photo rotation.

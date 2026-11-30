@@ -1,8 +1,8 @@
 # Current Status & Next Steps
 
 - **Last Updated**: 2026-11-30
-- **Current Version**: **v0.7.2** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); `v0.7.1` deployed, `v0.7.2` ready locally awaiting SQL migration)
-- **Current Phase**: **Phase 1 Core Loop Complete (0.7.x)** — Steps 1–4, background labeling (0.3.0), Korean UI (0.4.0), Buy or Pass (0.5.0), saved-garment editing (0.5.1), photo crop + price/date (0.5.2), Personalized Recommendations (0.6.0), Personal Essentials Matrix overlay (0.7.0), `/add` staging + explicit AI send (0.7.1, deployed), and category-aware fit/weight + 90° photo rotation (0.7.2, ready locally); **next: apply 0.7.2 SQL migration → push 0.7.2 → real-phone check & 1.0.0 reliability polish**
+- **Current Version**: **v0.7.3** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); `v0.7.2` deployed, `v0.7.3` ready locally to push)
+- **Current Phase**: **Phase 1 Core Loop Complete (0.7.x)** — Steps 1–4, background labeling (0.3.0), Korean UI (0.4.0), Buy or Pass (0.5.0), saved-garment editing (0.5.1), photo crop + price/date (0.5.2), Personalized Recommendations (0.6.0), Personal Essentials Matrix overlay (0.7.0), `/add` staging + explicit AI send (0.7.1), category-aware fit/weight + 90° rotation (0.7.2, deployed), and cleaner tabbed `/gaps` UI (0.7.3, ready locally); **next: push 0.7.3 → real-phone check & 1.0.0 reliability polish**
 
 ---
 
@@ -35,7 +35,11 @@
   - `src/app/drafts/actions.ts`: upload, status (polling + recovery kick), confirm (draft id → garment id, then next ready draft), discard, re-label with note.
   - `/add` (`add-photos.tsx`): multi-select / repeated camera shots, sequential downscale + upload. Old single-photo form and `labelGarmentAction` removed; `LabelReview` moved to `src/components/`.
   - Closet "Needs review" row (`drafts-row.tsx`), `/closet/review/[id]` (form keyed by draft id). Global `ToastHost` + `DraftWatcher` (polls every 3s only while drafts are queued/labeling, refreshes Closet, toasts ready count).
-- [x] **v0.7.2 — Category-aware fit/weight & 90° photo rotation**
+- [x] **v0.7.3 — Cleaner tabbed Gap & Guide (`/gaps`) UI**
+  - Split `GapAudit` (`src/app/[lang]/gaps/gap-audit.tsx`) into **Next buys** and **Checklist** tabs with compact season pills and matrix-customize shortcut.
+  - Turned `RecommendationsSection` cards into scannable accordions (#1 expanded by default, #2–#4 collapsed with at most 2 signal tags, slot code tucked inside the expanded detail).
+  - Replaced 3-line checklist cards with 1-line rows (`Missing / Owned / All` filters, owned garment thumbnails, and tap-to-expand guide/owned links/`Buy or Pass` CTA).
+- [x] **v0.7.2 — Category-aware fit/weight & 90° photo rotation** (deployed)
   - Migration `supabase/migrations/20261130020000_nullable_fit_and_weight.sql`: drops `NOT NULL` on `garments.weight_level` and `garments.fit`.
   - Added `categoryHasFitAndWeight` (`src/domain/schemas.ts`): hides and nulls `fit` and `weightLevel` for `footwear` and `accessories` across AI normalization (`src/ai/output.ts`, `prompts.ts`, `snapshot.ts`, `mock.ts`), DB row mapping (`src/server/rows.ts`), `LabelReview`, `/closet/[id]`, and `/check` results.
   - Added 90° clockwise rotation (`renderRotatedPreview`, `cropImageForAI(..., turns)`, `nextQuarterTurn`, `rotatedDimensions` in `src/lib/downscale-image.ts`) and a `↻ 90°` button in `ImageCropperModal` (`src/components/image-cropper.tsx`).
@@ -108,7 +112,7 @@
 5. ~~Open Decision #5~~ ✅ client downscale + private bucket ([ADR 0010](adr/0010-garment-image-storage.md)).
 6. ~~Apply v0.5.2 migration in Supabase SQL Editor~~ ✅ applied & deployed (`20261130000000_garment_price_and_purchase_date.sql`).
 7. ~~Apply v0.7.0 migration in Supabase SQL Editor~~ ✅ applied & deployed (`20261130010000_personal_matrix_overlay.sql`).
-8. **Apply v0.7.2 migration in Supabase SQL Editor** before pushing `v0.7.2`: run `supabase/migrations/20261130020000_nullable_fit_and_weight.sql` (allows `null` for `garments.weight_level` and `garments.fit` on footwear/accessories).
+8. ~~Apply v0.7.2 migration in Supabase SQL Editor~~ ✅ applied & deployed (`20261130020000_nullable_fit_and_weight.sql`).
 
 ---
 
@@ -118,7 +122,7 @@
    - If latency stays ~30s, reorder `GEMINI_MODEL` (e.g. `gemini-3.5-flash-lite` first) or move to the paid tier.
 2. **Prompt check with real photos**: label 3–5 real garments; tune `src/ai/prompts.ts` if slot matching/tone is off; revisit model order if latency stays high.
 3. **Verify 0.2.0 on production + phone**: Google sign-in from the home-screen PWA on iOS (must return into the PWA, ADR 0008), profile save, add → save → closet grid → delete.
-4. **Deploy v0.7.2** once the owner confirms `20261130020000_nullable_fit_and_weight.sql` ran cleanly in Supabase.
+4. **Deploy v0.7.3** (cleaner tabbed `/gaps` UI, no DB migration required).
 5. **v1.0.0 reliability polish**: paid Gemini tier, real-phone verification, offline shell / service worker, in-app account & data deletion.
 6. **Photo storage capacity check & optional WebP downscale** ([ADR 0010](adr/0010-garment-image-storage.md), [ADR 0013](adr/0013-keep-supabase-primary-defer-drive-backup.md); not urgent). Photos are already downscaled before upload (`src/lib/downscale-image.ts`, longest edge ≤1280px, JPEG ≤900 KB); only that JPEG is stored in the private `garments` bucket, never the original. To do when convenient:
    - Measure real stored sizes (Supabase dashboard → Storage → `garments`, or list object sizes) and estimate how many garments fit in the free 1 GB.

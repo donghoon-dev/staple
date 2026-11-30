@@ -16,6 +16,24 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.7.3",
+    date: "2026-11-30",
+    title: "Cleaner Gap & Guide layout",
+    items: [
+      "Split Gap & Guide into two focused tabs — Next buys and Checklist — to cut down scrolling and visual clutter.",
+      "Recommendation cards now keep #1 expanded and #2–#4 collapsed into scannable 1-line summaries (tap any card for tailored specs, closet pairings, and Buy or Pass).",
+      "Checklist items are now compact 1-line rows with Missing / Owned / All filters, owned garment thumbnails, and tap-to-expand details.",
+    ],
+    ko: {
+      title: "빈칸 가이드 화면 다이어트",
+      items: [
+        "빈칸 가이드를 '다음 추천'과 '체크리스트' 두 탭으로 나누어 한 화면의 텍스트 부담을 크게 줄였어요.",
+        "추천 카드는 1위만 바로 펼치고 2~4위는 핵심 태그만 담긴 1줄 아코디언으로 정리해, 궁금한 항목만 탭해 스펙과 코디를 확인할 수 있어요.",
+        "체크리스트는 빠진 것만·보유·전체 필터와 1줄 요약(+ 보유 옷 썸네일)으로 압축했고, 탭하면 상세 스펙과 보유 옷·살까 말까 바로가기가 펼쳐져요.",
+      ],
+    },
+  },
+  {
     version: "0.7.2",
     date: "2026-11-30",
     title: "Category-aware tags & 90° photo rotation",
