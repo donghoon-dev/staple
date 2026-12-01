@@ -198,7 +198,13 @@ export class GeminiProvider implements WardrobeAIProvider {
       if (!FALL_THROUGH.has(last.status)) break;
     }
     // Never echo request headers (API key) — only Gemini's own error message.
-    throw new AIError("upstream", `Gemini ${last.status || "network"}: ${last.message}`);
+    const code =
+      last.status === 429
+        ? "rate_limited"
+        : last.status === 400 || last.status === 403
+          ? "bad_request"
+          : "upstream";
+    throw new AIError(code, `Gemini ${last.status || "network"}: ${last.message}`);
   }
 
   private async call(

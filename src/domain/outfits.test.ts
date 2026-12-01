@@ -5,6 +5,7 @@ import {
   canSuggestOutfits,
   outfitSuggestionStateKey,
   pickNextOutfit,
+  planOutfitCleanupForDeletedGarment,
   type OutfitBoardGarment,
 } from "./outfits";
 
@@ -132,5 +133,21 @@ describe("outfitSuggestionStateKey", () => {
     expect(base).toBe(same);
     expect(base).not.toBe(diffOcc);
     expect(base).not.toBe(withAnchor);
+  });
+});
+
+describe("planOutfitCleanupForDeletedGarment", () => {
+  it("deletes outfits that become empty and strips deleted ID from remaining outfits", () => {
+    const plan = planOutfitCleanupForDeletedGarment(
+      [
+        { id: "o-solo", garmentIds: ["g1"] },
+        { id: "o-shared", garmentIds: ["g1", "g2", "g3"] },
+        { id: "o-untouched", garmentIds: ["g2", "g3"] },
+      ],
+      "g1",
+    );
+
+    expect(plan.toDelete).toEqual(["o-solo"]);
+    expect(plan.toUpdate).toEqual([{ id: "o-shared", garmentIds: ["g2", "g3"] }]);
   });
 });

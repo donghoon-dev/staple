@@ -1,8 +1,8 @@
 # Current Status & Next Steps
 
-- **Last Updated**: 2026-11-30
-- **Current Version**: **v0.9.1** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); deployed)
-- **Current Phase**: **Pre-1.0 Engineering Complete (0.9.1)** — Core loop (0.1–0.7), QA speed & reliability patch (0.7.4), account deletion + offline PWA shell (0.8.0), saved looks + AI outfit director (0.9.0), and Gemini 400 schema hotfix + photo edit label polish (0.9.1, deployed); **next: real-phone check & paid Gemini tier → `v1.0.0`**
+- **Last Updated**: 2026-12-01
+- **Current Version**: **v0.9.2** (see `CHANGELOG.md`, roadmap in [ADR 0009](adr/0009-versioning-and-roadmap.md); deployed)
+- **Current Phase**: **Pre-1.0 Engineering Complete (0.9.2)** — Core loop (0.1–0.7), QA speed & reliability patch (0.7.4), account deletion + offline PWA shell (0.8.0), saved looks + AI outfit director (0.9.0), Gemini 400 schema hotfix (0.9.1), and wardrobe QoL polish (photo replace, saved garment AI re-label, closet search/season filter/archive, looks grid edit & AI customize, garment-look cleanup, AI error differentiation in 0.9.2); **next: real-phone check & paid Gemini tier → `v1.0.0`**
 
 ---
 
@@ -35,6 +35,12 @@
   - `src/app/drafts/actions.ts`: upload, status (polling + recovery kick), confirm (draft id → garment id, then next ready draft), discard, re-label with note.
   - `/add` (`add-photos.tsx`): multi-select / repeated camera shots, sequential downscale + upload. Old single-photo form and `labelGarmentAction` removed; `LabelReview` moved to `src/components/`.
   - Closet "Needs review" row (`drafts-row.tsx`), `/closet/review/[id]` (form keyed by draft id). Global `ToastHost` + `DraftWatcher` (polls every 3s only while drafts are queued/labeling, refreshes Closet, toasts ready count).
+- [x] **v0.9.2 — Photo replace, saved garment AI re-label, closet search/season/archive & looks polish** (no DB migration required)
+  - **Photo replacement**: added `Change photo` (`사진 변경`) on `/closet/[id]` (`GarmentDetailClient`) and `/closet/review/[id]` (`ReviewDraft`), opening `ImageCropperModal` with `FULL_CROP` so users can snap or pick a new photo, crop/rotate if desired, and replace it in-place without deleting the garment.
+  - **Saved garment AI re-label**: added `relabelGarmentAction` (`src/app/[lang]/closet/actions.ts`), downloading the garment's current photo and running `labelGarment` non-destructively into the edit form (available inside Edit mode and via a one-tap prompt right after replacing a photo).
+  - **Closet search, season filter & archive**: added `filterClosetItems` (`src/domain/closet.ts` + `closet.test.ts`), search input + season pills + reset CTA in `ClosetGrid`, `listArchivedGarments` (`src/server/data.ts`), `setGarmentArchivedAction` (`src/app/[lang]/closet/actions.ts`), Archive/Restore controls on `/closet/[id]`, and a collapsible `Archived` drawer in `ClosetShell`.
+  - **Looks & garment linkage**: enabled direct edit on Grid cards in `LooksView`, added `Customize` (`수정 후 저장`) prefilling `OutfitBuilder` from `AiOutfitsPanel`, added `listOutfitsForGarment` + `Included looks` links on `/closet/[id]` (opening `/closet?tab=looks&edit=<id>`), and added `planOutfitCleanupForDeletedGarment` in `deleteGarmentAction` with an armed-delete warning.
+  - **Error & cache polish**: separated `AIErrorCode` into `rate_limited` (429), `bad_request` (400/403), and `upstream` (5xx/network) in `src/ai/gemini.ts` + `labelErrors`; added missing `revalidatePath("/[lang]/gaps", "page")` to `saveCheckToClosetAction`.
 - [x] **v0.9.1 — Fix AI look suggestions Gemini 400 schema limit & photo edit labels** (deployed, no DB migration required)
   - Diagnosed via Vercel Runtime Logs (`icn1` Seoul region confirmed!): embedding random v4 garment UUIDs inside `z.enum` + nested array/string bounds in `outfitSuggestionPlanJsonSchema` triggered `Gemini 400: too many states for serving`.
   - Replaced `outfitSuggestionPlanJsonSchema` with a lean state-safe schema (`z.array(z.string())` without large UUID enums or length bounds) while keeping strict real-closet UUID filtering, deduplication, anchor enforcement, and length clamping in `parseOutfitSuggestionPlan`; also fixed `MockProvider.suggestOutfits` category prefix matching (`startsWith`). Verified live against `gemini-3.5-flash-lite` with 30 random UUIDs (1.87s `200 OK`).
@@ -109,6 +115,7 @@
 
 ## 2. Verification State (Resume Here)
 
+- **v0.9.2 deployed**: `npm test` ✅ **78 tests across 13 files**. `npm run lint` ✅ (zero warnings). `npm run typecheck` ✅. `npm run build` ✅ (clean `.next`, 36/36 routes). Zero DB migrations required (`garments.archived_at` and `outfits` already exist). Pushed to `origin/main`.
 - **v0.9.1 deployed**: `npm test` ✅ **74 tests across 12 files**. `npm run lint` ✅. `npm run typecheck` ✅. `npm run build` ✅ (2.4s, 36/36 routes). Verified live against `gemini-3.5-flash-lite` with 30 random v4 UUIDs (reproduced `400 too many states` on old schema; `200 OK` in 1.87s on new lean schema). Pushed to `origin/main` (no DB migration required).
 - **v0.9.0 deployed**: migration `20261130040000_outfits.sql` applied in Supabase and pushed (`60caeac`) to `origin/main`; Vercel confirmed running in Seoul (`icn1`).
 - **v0.8.0 deployed**: migration `20261130030000_delete_my_account.sql` applied in Supabase and pushed (`283a645`) to `origin/main`.

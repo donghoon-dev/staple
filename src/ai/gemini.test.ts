@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GeminiProvider } from "./gemini";
 import { parseModelList } from "./index";
-import { AIError } from "./provider";
 
 const label = {
   title: "Navy crewneck tee",
@@ -48,11 +47,31 @@ describe("GeminiProvider model fallback", () => {
     expect(p.name).toBe("gemini:backup");
   });
 
-  it("does not fall back on a non-transient error (e.g. 400)", async () => {
+  it("does not fall back on a non-transient error (e.g. 400) and reports bad_request", async () => {
     const fetchMock = vi.fn().mockResolvedValue(fail(400));
     vi.stubGlobal("fetch", fetchMock);
-    await expect(new GeminiProvider("k", ["a", "b"]).labelGarment(input)).rejects.toThrow(AIError);
+    await expect(new GeminiProvider("k", ["a", "b"]).labelGarment(input)).rejects.toMatchObject({
+      name: "AIError",
+      code: "bad_request",
+    });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("maps exhausted 429 responses to rate_limited and 503 responses to upstream", async () => {
+    vi.useFakeTimers();
+    const fetch429 = vi.fn().mockResolvedValue(fail(429));
+    vi.stubGlobal("fetch", fetch429);
+    const p429 = new GeminiProvider("k", ["a"]).labelGarment(input);
+    const assert429 = expect(p429).rejects.toMatchObject({ name: "AIError", code: "rate_limited" });
+    await vi.runAllTimersAsync();
+    await assert429;
+
+    const fetch503 = vi.fn().mockResolvedValue(fail(503));
+    vi.stubGlobal("fetch", fetch503);
+    const p503 = new GeminiProvider("k", ["a"]).labelGarment(input);
+    const assert503 = expect(p503).rejects.toMatchObject({ name: "AIError", code: "upstream" });
+    await vi.runAllTimersAsync();
+    await assert503;
   });
 
   it("parses GEMINI_MODEL as a comma-separated list with defaults", () => {

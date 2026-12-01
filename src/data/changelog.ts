@@ -16,6 +16,28 @@ export interface ReleaseNote {
 
 export const RELEASES: ReleaseNote[] = [
   {
+    version: "0.9.2",
+    date: "2026-12-01",
+    title: "Replace photo, AI re-label, closet search & archive",
+    items: [
+      "Added Change photo on both garment detail and draft review screens so you can take or pick a replacement photo (with immediate crop & 90° rotate) without deleting the garment.",
+      "Added Re-label with AI on saved garments — available in Edit mode and right after replacing a photo — filling fresh AI tags into the edit form for you to review before saving.",
+      "Added season filters and free-text search (name, fabric, color, slot, note) to the Closet pieces tab, plus Archive / Restore for out-of-rotation pieces.",
+      "Improved Looks usability: tap any card directly in Grid view to edit, customize AI look suggestions before saving, view saved looks containing a garment on its detail page, and automatically clean up outfit references when a garment is deleted.",
+      "Refined AI error messages to distinguish rate limits (429), request errors (400), and busy/network errors (503), and fixed Gap & Guide cache refresh after adding a Buy or Pass item to Closet.",
+    ],
+    ko: {
+      title: "사진 변경, AI 다시 분석, 옷장 검색·보관함",
+      items: [
+        "옷 상세와 태그 검토 화면에 '사진 변경'을 추가해, 옷을 지우고 다시 올리지 않고도 새 사진을 촬영·선택해 바로 자르기·회전 후 교체할 수 있어요.",
+        "저장된 옷에서도 'AI 다시 분석'을 지원해요. 사진을 바꾼 직후나 수정 화면에서 새 분석 결과를 불러와 확인 후 저장할 수 있어요.",
+        "옷장 '내 옷' 탭에 계절 필터와 검색(이름·소재·색상·메모)을 추가하고, 안 입는 옷을 삭제 없이 제외할 수 있는 보관함 이동·복원 기능을 더했어요.",
+        "룩 '모아보기'에서도 카드를 바로 눌러 수정할 수 있고, AI 룩 제안에서 '수정 후 저장'으로 조합을 다듬어 저장할 수 있어요. 옷 상세에서 포함된 룩 확인과 옷 삭제 시 룩 자동 정리도 지원해요.",
+        "AI 오류 안내를 한도 초과(429)·요청 오류(400)·서비스 혼잡(503)으로 구분하고, 구매 판단에서 옷장에 추가한 직후 빈칸 가이드가 바로 갱신되도록 보완했어요.",
+      ],
+    },
+  },
+  {
     version: "0.9.1",
     date: "2026-11-30",
     title: "Fix AI look suggestions & photo edit labels",

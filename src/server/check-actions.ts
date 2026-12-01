@@ -205,5 +205,6 @@ export async function saveCheckToClosetAction(id: string): Promise<{ ok: false; 
   await supabase.from("purchase_checks").update({ final_action: "bought" }).eq("id", check.id);
   revalidatePath("/[lang]/check", "page");
   revalidatePath("/[lang]/closet", "page");
+  revalidatePath("/[lang]/gaps", "page");
   redirect(`/closet/${garmentId}`);
 }

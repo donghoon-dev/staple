@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { GarmentMetaFields } from "@/components/garment-meta-fields";
 import { ImageCropperModal } from "@/components/image-cropper";
 import { LabelReview } from "@/components/label-review";
@@ -8,6 +8,7 @@ import { showToast } from "@/components/toast";
 import { GarmentLabelSchema, type GarmentLabel, type Gender, type MatrixOverlay } from "@/domain/schemas";
 import type { Dict } from "@/i18n";
 import { useT } from "@/i18n/client";
+import { FULL_CROP } from "@/lib/downscale-image";
 import {
   confirmDraftAction,
   discardDraftAction,
@@ -28,8 +29,10 @@ export function ReviewDraft(props: {
   imageUrl: string | null;
 }) {
   const t = useT();
+  const replacePhotoId = useId();
   const [imageUrl, setImageUrl] = useState(props.imageUrl);
   const [cropping, setCropping] = useState(false);
+  const [replacementPhoto, setReplacementPhoto] = useState<{ file: File; url: string } | null>(null);
   const [label, setLabel] = useState(props.label);
   const [price, setPrice] = useState("");
   const [purchasedOn, setPurchasedOn] = useState("");
@@ -39,6 +42,20 @@ export function ReviewDraft(props: {
   const valid = label ? GarmentLabelSchema.safeParse(label).success : false;
   const busy = props.status === "queued" || props.status === "labeling";
 
+  const replacementUrlRef = useRef<string | null>(null);
+  useEffect(() => {
+    const prev = replacementUrlRef.current;
+    const next = replacementPhoto?.url ?? null;
+    replacementUrlRef.current = next;
+    if (prev && prev !== next) URL.revokeObjectURL(prev);
+  }, [replacementPhoto]);
+  useEffect(
+    () => () => {
+      if (replacementUrlRef.current) URL.revokeObjectURL(replacementUrlRef.current);
+    },
+    [],
+  );
+
   const run = (fn: () => Promise<unknown>) =>
     start(async () => {
       setError(null);
@@ -46,14 +63,23 @@ export function ReviewDraft(props: {
       if (res && !res.ok) setError(res.error);
     });
 
+  function handlePickReplacement(files: FileList | null) {
+    const file = files?.[0];
+    if (!file) return;
+    setError(null);
+    setReplacementPhoto({ file, url: URL.createObjectURL(file) });
+  }
+
   async function handleCropConfirm(blob: Blob) {
+    const isReplace = replacementPhoto !== null;
     const fd = new FormData();
     fd.set("image", blob, "garment.jpg");
     const res = await replaceDraftPhotoAction(props.id, fd);
     if (!res.ok) throw new Error(res.error);
     setImageUrl(res.imageUrl);
     setCropping(false);
-    showToast({ message: t.review.photoCropped });
+    setReplacementPhoto(null);
+    showToast({ message: isReplace ? t.review.photoReplaced : t.review.photoCropped });
   }
 
   return (
@@ -63,19 +89,39 @@ export function ReviewDraft(props: {
           <>
             {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from private storage */}
             <img src={imageUrl} alt={t.review.photoAlt} className="max-h-[45dvh] w-full object-contain" />
-            {!busy && (
-              <button
-                type="button"
-                onClick={() => setCropping(true)}
-                className="absolute right-2.5 bottom-2.5 min-h-9 rounded-full bg-black/75 px-3.5 text-xs font-semibold text-white backdrop-blur-sm active:opacity-80"
-              >
-                {t.review.cropPhoto}
-              </button>
-            )}
           </>
         ) : (
           <div className="flex aspect-[4/3] items-center justify-center text-sm text-muted">
             {t.common.photoUnavailable}
+          </div>
+        )}
+        {!busy && (
+          <div className="absolute right-2.5 bottom-2.5 flex items-center gap-1.5">
+            <label
+              htmlFor={replacePhotoId}
+              className="inline-flex min-h-9 cursor-pointer items-center rounded-full bg-black/75 px-3.5 text-xs font-semibold text-white backdrop-blur-sm active:opacity-80"
+            >
+              {t.review.changePhoto}
+            </label>
+            <input
+              id={replacePhotoId}
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              onChange={(ev) => {
+                handlePickReplacement(ev.target.files);
+                ev.target.value = "";
+              }}
+            />
+            {imageUrl && (
+              <button
+                type="button"
+                onClick={() => setCropping(true)}
+                className="min-h-9 rounded-full bg-black/75 px-3.5 text-xs font-semibold text-white backdrop-blur-sm active:opacity-80"
+              >
+                {t.review.cropPhoto}
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -146,8 +192,19 @@ export function ReviewDraft(props: {
         </button>
       </div>
 
-      {cropping && imageUrl && (
-        <ImageCropperModal src={imageUrl} onCancel={() => setCropping(false)} onConfirm={handleCropConfirm} />
+      {replacementPhoto ? (
+        <ImageCropperModal
+          src={replacementPhoto.url}
+          sourceBlob={replacementPhoto.file}
+          initialRect={FULL_CROP}
+          onCancel={() => setReplacementPhoto(null)}
+          onConfirm={handleCropConfirm}
+        />
+      ) : (
+        cropping &&
+        imageUrl && (
+          <ImageCropperModal src={imageUrl} onCancel={() => setCropping(false)} onConfirm={handleCropConfirm} />
+        )
       )}
     </div>
   );

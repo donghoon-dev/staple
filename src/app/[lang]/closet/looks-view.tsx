@@ -10,7 +10,7 @@ import {
   pickNextOutfit,
   type OutfitBoardGarment,
 } from "@/domain/outfits";
-import type { Garment, Outfit, OutfitOccasion, Profile } from "@/domain/schemas";
+import type { Garment, Outfit, OutfitInput, OutfitOccasion, Profile } from "@/domain/schemas";
 import { useT } from "@/i18n/client";
 import { AiOutfitsPanel } from "./ai-outfits-panel";
 import { OutfitBuilder } from "./outfit-builder";
@@ -18,7 +18,7 @@ import { OutfitBuilder } from "./outfit-builder";
 type ViewMode = "large" | "grid";
 type PanelMode =
   | { kind: "list" }
-  | { kind: "builder"; editing: Outfit | null }
+  | { kind: "builder"; editing: Outfit | null; prefill?: OutfitInput | null; returnToAi?: { anchorId: string | null } }
   | { kind: "ai"; anchorId: string | null };
 
 const noopSubscribe = () => () => {};
@@ -40,6 +40,7 @@ export function LooksView({
   onOutfitsChange,
   initialOpenAi = false,
   initialAnchorId = null,
+  initialEditOutfitId = null,
 }: {
   userId: string;
   profile: Profile | null;
@@ -49,15 +50,20 @@ export function LooksView({
   onOutfitsChange: (next: Outfit[]) => void;
   initialOpenAi?: boolean;
   initialAnchorId?: string | null;
+  initialEditOutfitId?: string | null;
 }) {
   const t = useT();
   const L = t.looks;
   const e = t.enums;
   const currentSeason = useCurrentSeason();
 
-  const [panel, setPanel] = useState<PanelMode>(() =>
-    initialOpenAi ? { kind: "ai", anchorId: initialAnchorId } : { kind: "list" },
-  );
+  const [panel, setPanel] = useState<PanelMode>(() => {
+    if (initialEditOutfitId) {
+      const target = outfits.find((o) => o.id === initialEditOutfitId) ?? null;
+      if (target) return { kind: "builder", editing: target };
+    }
+    return initialOpenAi ? { kind: "ai", anchorId: initialAnchorId } : { kind: "list" };
+  });
   const [seasonFilter, setSeasonFilter] = useState<Season | "all">("all");
   const [occasionFilter, setOccasionFilter] = useState<OutfitOccasion | "all">("all");
   const [viewMode, setViewMode] = useState<ViewMode>("large");
@@ -70,6 +76,7 @@ export function LooksView({
       <OutfitBuilder
         garments={boardGarments}
         initialOutfit={panel.editing}
+        prefill={panel.prefill}
         defaultSeason={seasonFilter === "all" ? currentSeason : seasonFilter}
         onSaved={(saved) => {
           const exists = outfits.some((o) => o.id === saved.id);
@@ -88,7 +95,7 @@ export function LooksView({
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
         onCancel={() => {
-          setPanel({ kind: "list" });
+          setPanel(panel.returnToAi ? { kind: "ai", anchorId: panel.returnToAi.anchorId } : { kind: "list" });
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
       />
@@ -108,6 +115,22 @@ export function LooksView({
         onSavedToLooks={(saved) => {
           onOutfitsChange([saved, ...outfits.filter((o) => o.id !== saved.id)]);
           setPickedId(saved.id);
+        }}
+        onCustomize={(suggestion, currentAnchorId) => {
+          setPanel({
+            kind: "builder",
+            editing: null,
+            prefill: {
+              name: suggestion.name,
+              garmentIds: suggestion.garmentIds,
+              seasons: suggestion.seasons,
+              occasion: suggestion.occasion,
+              memo: suggestion.stylingTip,
+              source: "ai",
+            },
+            returnToAi: { anchorId: currentAnchorId },
+          });
+          window.scrollTo({ top: 0, behavior: "smooth" });
         }}
         onBack={() => {
           setPanel({ kind: "list" });
@@ -300,6 +323,51 @@ export function LooksView({
                   .filter((g): g is OutfitBoardGarment => Boolean(g));
                 const isPicked = pickedId === outfit.id;
 
+                const openEditor = () => {
+                  setPanel({ kind: "builder", editing: outfit });
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                };
+
+                if (viewMode === "grid") {
+                  return (
+                    <li
+                      key={outfit.id}
+                      className={`overflow-hidden rounded-2xl border bg-surface transition-shadow ${
+                        isPicked ? "border-accent ring-2 ring-accent/20" : "border-border"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={openEditor}
+                        className="flex size-full flex-col text-left active:opacity-80"
+                      >
+                        <div className="w-full border-b border-border bg-background/70 p-2">
+                          <OutfitBoard garments={boardItems} compact interactive={false} />
+                        </div>
+                        <div className="flex flex-1 flex-col justify-between gap-2 p-2.5">
+                          <div>
+                            <h3 className="line-clamp-2 text-xs font-semibold leading-snug">{outfit.name}</h3>
+                            <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                              <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-foreground">
+                                {e.occasion[outfit.occasion]}
+                              </span>
+                              {outfit.seasons.map((s) => (
+                                <span key={s} className="rounded-full bg-background px-2 py-0.5 text-[10px] text-muted">
+                                  {e.season[s]}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                          <div className="flex items-center justify-between gap-1 border-t border-border pt-1.5 text-[10px] text-muted">
+                            <span>{L.itemCount(boardItems.length)}</span>
+                            <span className="font-medium text-foreground">{L.edit}</span>
+                          </div>
+                        </div>
+                      </button>
+                    </li>
+                  );
+                }
+
                 return (
                   <li
                     key={outfit.id}
@@ -307,19 +375,17 @@ export function LooksView({
                       isPicked ? "border-accent ring-2 ring-accent/20" : "border-border"
                     }`}
                   >
-                    <div className={`relative border-b border-border bg-background/70 ${viewMode === "grid" ? "p-2" : "p-3"}`}>
-                      {outfit.source === "ai" && viewMode === "large" && (
+                    <div className="relative border-b border-border bg-background/70 p-3">
+                      {outfit.source === "ai" && (
                         <span className="absolute top-2.5 right-2.5 z-10 rounded-full bg-accent/90 px-2 py-0.5 text-[10px] font-semibold text-accent-foreground">
                           {L.sourceAi}
                         </span>
                       )}
-                      <OutfitBoard garments={boardItems} compact={viewMode === "grid"} />
+                      <OutfitBoard garments={boardItems} />
                     </div>
 
-                    <div className={viewMode === "grid" ? "p-2.5" : "space-y-2 p-3.5"}>
-                      <h3 className={viewMode === "grid" ? "line-clamp-2 text-xs font-semibold leading-snug" : "text-sm font-semibold leading-snug"}>
-                        {outfit.name}
-                      </h3>
+                    <div className="space-y-2 p-3.5">
+                      <h3 className="text-sm font-semibold leading-snug">{outfit.name}</h3>
 
                       <div className="mt-1.5 flex flex-wrap items-center gap-1">
                         <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-foreground">
@@ -332,25 +398,18 @@ export function LooksView({
                         ))}
                       </div>
 
-                      {viewMode === "large" && outfit.memo && (
-                        <p className="text-xs leading-relaxed text-muted">{outfit.memo}</p>
-                      )}
+                      {outfit.memo && <p className="text-xs leading-relaxed text-muted">{outfit.memo}</p>}
 
-                      {viewMode === "large" && (
-                        <div className="flex items-center justify-between gap-2 border-t border-border pt-2.5">
-                          <span className="text-[11px] text-muted">{L.itemCount(boardItems.length)}</span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPanel({ kind: "builder", editing: outfit });
-                              window.scrollTo({ top: 0, behavior: "smooth" });
-                            }}
-                            className="min-h-8 rounded-lg border border-border bg-background px-3 text-xs font-medium active:opacity-80"
-                          >
-                            {L.edit}
-                          </button>
-                        </div>
-                      )}
+                      <div className="flex items-center justify-between gap-2 border-t border-border pt-2.5">
+                        <span className="text-[11px] text-muted">{L.itemCount(boardItems.length)}</span>
+                        <button
+                          type="button"
+                          onClick={openEditor}
+                          className="min-h-8 rounded-lg border border-border bg-background px-3 text-xs font-medium active:opacity-80"
+                        >
+                          {L.edit}
+                        </button>
+                      </div>
                     </div>
                   </li>
                 );

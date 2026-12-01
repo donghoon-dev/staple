@@ -9,6 +9,7 @@ import {
   CategoryMajorSchema,
   type CategoryMajor,
   type Outfit,
+  type OutfitInput,
   type OutfitOccasion,
 } from "@/domain/schemas";
 import { useT } from "@/i18n/client";
@@ -26,6 +27,7 @@ const CATEGORIES: readonly CategoryMajor[] = CategoryMajorSchema.options;
 export function OutfitBuilder({
   garments,
   initialOutfit,
+  prefill,
   defaultSeason,
   onSaved,
   onDeleted,
@@ -33,6 +35,8 @@ export function OutfitBuilder({
 }: {
   garments: readonly OutfitBoardGarment[];
   initialOutfit?: Outfit | null;
+  /** Optional prefilled values for creating a new outfit (e.g. customizing an AI suggestion). */
+  prefill?: OutfitInput | null;
   defaultSeason: Season;
   onSaved: (outfit: Outfit) => void;
   onDeleted?: (id: string) => void;
@@ -44,17 +48,18 @@ export function OutfitBuilder({
 
   const garmentById = new Map(garments.map((g) => [g.id, g]));
   const availableCats = CATEGORIES.filter((cat) => garments.some((g) => g.categoryMajor === cat));
+  const seed = initialOutfit ?? prefill ?? null;
 
   const [activeCat, setActiveCat] = useState<CategoryMajor>(availableCats[0] ?? "tops");
   const [selectedIds, setSelectedIds] = useState<string[]>(() =>
-    initialOutfit ? initialOutfit.garmentIds.filter((id) => garmentById.has(id)) : [],
+    seed ? seed.garmentIds.filter((id) => garmentById.has(id)) : [],
   );
-  const [name, setName] = useState(initialOutfit?.name ?? "");
+  const [name, setName] = useState(seed?.name ?? "");
   const [seasons, setSeasons] = useState<Season[]>(() =>
-    initialOutfit ? [...initialOutfit.seasons] : [defaultSeason],
+    seed && seed.seasons.length > 0 ? [...seed.seasons] : [defaultSeason],
   );
-  const [occasion, setOccasion] = useState<OutfitOccasion>(initialOutfit?.occasion ?? "daily");
-  const [memo, setMemo] = useState(initialOutfit?.memo ?? "");
+  const [occasion, setOccasion] = useState<OutfitOccasion>(seed?.occasion ?? "daily");
+  const [memo, setMemo] = useState(seed?.memo ?? "");
   const [error, setError] = useState<string | null>(null);
   const [deleteArmed, setDeleteArmed] = useState(false);
   const [saving, startSave] = useTransition();
@@ -85,7 +90,7 @@ export function OutfitBuilder({
         seasons: SEASONS.filter((s) => seasons.includes(s)),
         occasion,
         memo: memo.trim() || null,
-        source: initialOutfit?.source ?? ("manual" as const),
+        source: initialOutfit?.source ?? prefill?.source ?? ("manual" as const),
       };
       const res = initialOutfit
         ? await updateOutfitAction(initialOutfit.id, payload)

@@ -2,6 +2,16 @@
 
 User-facing release notes. The in-app copy lives in `src/data/changelog.ts` and must match this file and `package.json` (`npm test` checks it). Versioning rules: [ADR 0009](docs/adr/0009-versioning-and-roadmap.md).
 
+## v0.9.2 (2026-12-01)
+
+Replace photo, AI re-label, closet search & archive.
+
+- Added Change photo on both garment detail and draft review screens so you can take or pick a replacement photo (with immediate crop & 90° rotate) without deleting the garment.
+- Added Re-label with AI on saved garments — available in Edit mode and right after replacing a photo — filling fresh AI tags into the edit form for you to review before saving.
+- Added season filters and free-text search (name, fabric, color, slot, note) to the Closet pieces tab, plus Archive / Restore for out-of-rotation pieces.
+- Improved Looks usability: tap any card directly in Grid view to edit, customize AI look suggestions before saving, view saved looks containing a garment on its detail page, and automatically clean up outfit references when a garment is deleted.
+- Refined AI error messages to distinguish rate limits (429), request errors (400), and busy/network errors (503), and fixed Gap & Guide cache refresh after adding a Buy or Pass item to Closet.
+
 ## v0.9.1 (2026-11-30)
 
 Fix AI look suggestions & photo edit labels.

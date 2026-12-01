@@ -31,6 +31,7 @@ const PRESETS: { key: "full" | "upper" | "lower" | "shoes"; rect: CropRect }[] =
 export function ImageCropperModal({
   src,
   sourceBlob,
+  initialRect,
   onCancel,
   onConfirm,
 }: {
@@ -38,6 +39,8 @@ export function ImageCropperModal({
   src: string;
   /** Optional local File/Blob to crop directly without re-fetching `src`. */
   sourceBlob?: Blob;
+  /** Optional initial crop box (defaults to slight inset; pass `FULL_CROP` for newly replaced photos). */
+  initialRect?: CropRect;
   onCancel: () => void;
   onConfirm: (croppedBlob: Blob) => void | Promise<void>;
 }) {
@@ -53,7 +56,7 @@ export function ImageCropperModal({
     stageH: number;
   } | null>(null);
 
-  const [rect, setRect] = useState<CropRect>({ x: 0.05, y: 0.05, width: 0.9, height: 0.9 });
+  const [rect, setRect] = useState<CropRect>(initialRect ?? { x: 0.05, y: 0.05, width: 0.9, height: 0.9 });
   const [turns, setTurns] = useState<QuarterTurns>(0);
   const [previewUrl, setPreviewUrl] = useState<string>(src);
   const [rotating, setRotating] = useState(false);

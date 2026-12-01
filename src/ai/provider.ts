@@ -93,7 +93,13 @@ export interface WardrobeAIProvider {
   suggestOutfits(input: SuggestOutfitsInput): Promise<OutfitSuggestionPlan>;
 }
 
-export type AIErrorCode = "config" | "upstream" | "invalid_output" | "invalid_input";
+export type AIErrorCode =
+  | "config"
+  | "upstream"
+  | "rate_limited"
+  | "bad_request"
+  | "invalid_output"
+  | "invalid_input";
 
 /** Typed error so server actions can map failures to user-facing messages. */
 export class AIError extends Error {

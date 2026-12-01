@@ -3,12 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { GarmentLabelSchema, type Garment } from "@/domain/schemas";
-import { getActionT } from "@/i18n/action-locale";
+import { AIError, getAIProvider } from "@/ai";
+import { planOutfitCleanupForDeletedGarment } from "@/domain/outfits";
+import { GarmentLabelSchema, type Garment, type GarmentLabel } from "@/domain/schemas";
+import { getActionLocale, getActionT } from "@/i18n/action-locale";
 import { AI_IMAGE_MAX_BYTES } from "@/lib/downscale-image";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/server/auth";
-import { GARMENT_BUCKET, getGarment, signImageUrls } from "@/server/data";
+import { GARMENT_BUCKET, getGarment, getProfile, listOutfitsForGarment, signImageUrls } from "@/server/data";
 import {
   garmentFromRow,
   garmentImagePath,
@@ -113,18 +115,114 @@ export async function replaceGarmentPhotoAction(
   return { ok: true, imageUrl: urls[newPath] ?? null, imagePath: newPath };
 }
 
-/** Permanently delete a garment and its photo (RLS limits this to the owner). */
+/**
+ * Re-run AI labeling on a saved garment's current photo without overwriting the DB yet.
+ * Returns the fresh `GarmentLabel` so the user can review and save in the edit form.
+ */
+export async function relabelGarmentAction(
+  id: string,
+  memo?: string,
+): Promise<{ ok: true; label: GarmentLabel; provider: string } | { ok: false; error: string }> {
+  await requireUser();
+  const [t, locale, profile] = await Promise.all([getActionT(), getActionLocale(), getProfile()]);
+  const garmentId = IdSchema.safeParse(id);
+  if (!garmentId.success) return { ok: false, error: t.garment.relabelFailed };
+
+  const existing = await getGarment(garmentId.data);
+  if (!existing) return { ok: false, error: t.garment.relabelFailed };
+
+  const supabase = await createClient();
+  const downloaded = await supabase.storage.from(GARMENT_BUCKET).download(existing.imagePath);
+  if (downloaded.error || !downloaded.data) {
+    console.error("[relabelGarmentAction] download", downloaded.error?.message);
+    return { ok: false, error: t.garment.relabelFailed };
+  }
+
+  const base64 = Buffer.from(await downloaded.data.arrayBuffer()).toString("base64");
+  const gender = profile?.gender ?? (existing.essentialSlotId?.startsWith("W-") ? "female" : "male");
+  const hint = (memo ?? existing.memo ?? "").trim().slice(0, 1000) || undefined;
+
+  const provider = getAIProvider();
+  try {
+    const label = await provider.labelGarment({
+      image: { mimeType: downloaded.data.type || "image/jpeg", base64 },
+      memo: hint,
+      gender,
+      overlay: profile?.matrixOverlay,
+      locale,
+    });
+    return { ok: true, label, provider: provider.name };
+  } catch (err) {
+    console.error("[relabelGarmentAction] ai", err);
+    if (err instanceof AIError && err.code in t.labelErrors) {
+      return { ok: false, error: t.labelErrors[err.code] };
+    }
+    return { ok: false, error: t.garment.relabelFailed };
+  }
+}
+
+/** Archive or restore a saved garment (archived pieces are hidden from active closet, gaps, and AI). */
+export async function setGarmentArchivedAction(
+  id: string,
+  archived: boolean,
+): Promise<{ ok: true; garment: Garment } | { ok: false; error: string }> {
+  await requireUser();
+  const t = await getActionT();
+  const garmentId = IdSchema.safeParse(id);
+  if (!garmentId.success) return { ok: false, error: t.garment.archiveFailed };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("garments")
+    .update({ archived_at: archived ? new Date().toISOString() : null })
+    .eq("id", garmentId.data)
+    .select("*")
+    .single();
+  if (error || !data) {
+    console.error("[setGarmentArchivedAction]", error?.message);
+    return { ok: false, error: t.garment.archiveFailed };
+  }
+
+  revalidatePath("/[lang]/closet", "page");
+  revalidatePath("/[lang]/closet/[id]", "page");
+  revalidatePath("/[lang]/gaps", "page");
+  revalidatePath("/[lang]/check", "page");
+  return { ok: true, garment: garmentFromRow(data as GarmentRow) };
+}
+
+/** Permanently delete a garment, its photo, and clean up references in saved outfits (RLS limits to owner). */
 export async function deleteGarmentAction(formData: FormData) {
   await requireUser();
   const id = IdSchema.parse(formData.get("id"));
-  const garment = await getGarment(id);
+  const [garment, affectedOutfits] = await Promise.all([getGarment(id), listOutfitsForGarment(id)]);
   if (!garment) redirect("/closet");
 
   const supabase = await createClient();
   const { error } = await supabase.from("garments").delete().eq("id", id);
   if (error) throw new Error(`delete garment: ${error.message}`);
+
   const removed = await supabase.storage.from(GARMENT_BUCKET).remove([garment.imagePath]);
   if (removed.error) console.error("[deleteGarmentAction] storage", removed.error.message);
+
+  // Keep saved outfits tidy: remove deleted garment ID, or drop outfits that become empty.
+  if (affectedOutfits.length > 0) {
+    const plan = planOutfitCleanupForDeletedGarment(affectedOutfits, id);
+    const now = new Date().toISOString();
+    await Promise.all([
+      ...plan.toDelete.map(async (outfitId) => {
+        const res = await supabase.from("outfits").delete().eq("id", outfitId);
+        if (res.error) console.error("[deleteGarmentAction] delete empty outfit", res.error.message);
+      }),
+      ...plan.toUpdate.map(async ({ id: outfitId, garmentIds }) => {
+        const res = await supabase
+          .from("outfits")
+          .update({ garment_ids: garmentIds, updated_at: now })
+          .eq("id", outfitId);
+        if (res.error) console.error("[deleteGarmentAction] update outfit", res.error.message);
+      }),
+    ]);
+  }
+
   revalidatePath("/[lang]/closet", "page");
   revalidatePath("/[lang]/gaps", "page");
   revalidatePath("/[lang]/check", "page");

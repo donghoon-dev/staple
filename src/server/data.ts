@@ -42,6 +42,19 @@ export const listGarments = cache(async (): Promise<Garment[]> => {
   return (data as GarmentRow[]).map(garmentFromRow);
 });
 
+/** Archived garments, most recently archived first. */
+export const listArchivedGarments = cache(async (): Promise<Garment[]> => {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("garments")
+    .select("*")
+    .not("archived_at", "is", null)
+    .order("archived_at", { ascending: false });
+  if (error) throw new Error(`garments(archived): ${error.message}`);
+  return (data as GarmentRow[]).map(garmentFromRow);
+});
+
 export async function getGarment(id: string): Promise<Garment | null> {
   await requireUser();
   const supabase = await createClient();
@@ -97,6 +110,19 @@ export const listOutfits = cache(async (): Promise<Outfit[]> => {
     .select("*")
     .order("created_at", { ascending: false });
   if (error) throw new Error(`outfits: ${error.message}`);
+  return (data as OutfitRow[]).map(outfitFromRow);
+});
+
+/** Saved outfits that include a specific garment, newest first. */
+export const listOutfitsForGarment = cache(async (garmentId: string): Promise<Outfit[]> => {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("outfits")
+    .select("*")
+    .contains("garment_ids", [garmentId])
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(`outfits(garment): ${error.message}`);
   return (data as OutfitRow[]).map(outfitFromRow);
 });
 

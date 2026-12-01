@@ -66,6 +66,7 @@ export function AiOutfitsPanel({
   initialOccasion,
   initialAnchorId,
   onSavedToLooks,
+  onCustomize,
   onBack,
 }: {
   userId: string;
@@ -76,6 +77,7 @@ export function AiOutfitsPanel({
   initialOccasion: OutfitOccasion;
   initialAnchorId: string | null;
   onSavedToLooks: (outfit: Outfit) => void;
+  onCustomize: (suggestion: OutfitSuggestion, currentAnchorId: string | null) => void;
   onBack: () => void;
 }) {
   const t = useT();
@@ -345,20 +347,30 @@ export function AiOutfitsPanel({
                         </p>
                       )}
 
-                      <div className="flex items-center justify-between gap-2 border-t border-border pt-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
                         <span className="text-[11px] text-muted">{L.itemCount(boardItems.length)}</span>
-                        <button
-                          type="button"
-                          disabled={isSaved || Boolean(savingKey)}
-                          onClick={() => handleSaveSuggestion(outfit, idx)}
-                          className={`min-h-9 rounded-xl px-3.5 text-xs font-semibold transition-colors ${
-                            isSaved
-                              ? "bg-emerald-600/15 text-emerald-800 dark:text-emerald-300"
-                              : "bg-foreground text-background active:opacity-90 disabled:opacity-40"
-                          }`}
-                        >
-                          {isSaved ? L.aiSaved : isSaving ? L.aiSaving : L.aiSave}
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={Boolean(savingKey)}
+                            onClick={() => onCustomize(outfit, anchorId)}
+                            className="min-h-9 rounded-xl border border-border bg-background px-3 text-xs font-medium active:opacity-80 disabled:opacity-40"
+                          >
+                            {L.aiCustomize}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isSaved || Boolean(savingKey)}
+                            onClick={() => handleSaveSuggestion(outfit, idx)}
+                            className={`min-h-9 rounded-xl px-3.5 text-xs font-semibold transition-colors ${
+                              isSaved
+                                ? "bg-emerald-600/15 text-emerald-800 dark:text-emerald-300"
+                                : "bg-foreground text-background active:opacity-90 disabled:opacity-40"
+                            }`}
+                          >
+                            {isSaved ? L.aiSaved : isSaving ? L.aiSaving : L.aiSave}
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </li>

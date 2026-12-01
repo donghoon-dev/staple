@@ -141,3 +141,25 @@ export function outfitSuggestionStateKey(params: {
   }
   return `out1-${(hash >>> 0).toString(36)}`;
 }
+
+/**
+ * Compute how saved outfits should be updated when a garment is permanently deleted:
+ * - Outfits that become empty are marked for deletion.
+ * - Outfits that still have remaining garments keep the filtered ID list.
+ */
+export function planOutfitCleanupForDeletedGarment(
+  outfits: readonly { id: string; garmentIds: readonly string[] }[],
+  deletedGarmentId: string,
+): { toDelete: string[]; toUpdate: { id: string; garmentIds: string[] }[] } {
+  const toDelete: string[] = [];
+  const toUpdate: { id: string; garmentIds: string[] }[] = [];
+
+  for (const outfit of outfits) {
+    if (!outfit.garmentIds.includes(deletedGarmentId)) continue;
+    const remaining = outfit.garmentIds.filter((gid) => gid !== deletedGarmentId);
+    if (remaining.length === 0) toDelete.push(outfit.id);
+    else toUpdate.push({ id: outfit.id, garmentIds: remaining });
+  }
+
+  return { toDelete, toUpdate };
+}
